@@ -57,7 +57,7 @@ bank import, AI categorization, long-term financial projections, and the Swiss 3
 **Juni 2026 — Neues Design-System & Mehrsprachigkeit**
 
 - 🎨 **Light & Dark Mode** — vollständig token-basiertes Design-System (CSS-Variablen), umschaltbar pro Nutzer, inkl. theme-bewusster Charts (Recharts, ECharts)
-- 🧭 **Rail-Navigation** — einklappbare Desktop-Seitenleiste (52/220px) mit Tooltips, portiert vom Schwesterprojekt application-pal; auf Mobile weiterhin Bottom-Navigation + Drawer
+- 🧭 **Rail-Navigation** — einklappbare Desktop-Seitenleiste (52/220px) mit Tooltips, portiert vom Schwesterprojekt application-pal; auf Mobile Bottom-Navigation + Menü «Mehr»; Einträge in vier Gruppen (Verstehen, Erfassen, Planen, Vorausschauen)
 - 🗜️ **Density-Modi** — «Kompakt» (mehr Information) und «Komfort» (mehr Weissraum, sanfter UI-Zoom)
 - 🌐 **Sprachwechsel Deutsch/Englisch** — react-i18next mit Persistenz in der Datenbank (`users.ui_language`, erweiterbar für weitere Sprachen); Zahlen- und Datumsformate folgen der Sprache bei Schweizer Konventionen (de-CH/en-CH)
 - 🎯 **5 Akzentfarben** — Indigo, Violett, Smaragd, Bernstein, Rosé (live umschaltbar)
@@ -579,7 +579,7 @@ budget-pal/
 │   │   ├── components/
 │   │   │   ├── layout/
 │   │   │   │   ├── Rail.tsx           # Desktop-Rail (52/220px, Footer-Toggles)
-│   │   │   │   ├── MobileDrawer.tsx   # Hamburger-Navigation < md
+│   │   │   │   ├── MobileDrawer.tsx   # Menü «Mehr» < md
 │   │   │   │   ├── BottomNav.tsx      # Mobile Bottom-Tabs
 │   │   │   │   └── navItems.ts        # Gemeinsame Nav-Konfiguration
 │   │   │   ├── EntryTooltip.tsx           # Hover-Tooltip für Budgetplan-Einträge

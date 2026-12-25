@@ -1,21 +1,30 @@
 /**
- * MobileDrawer — Hamburger-Navigation für Screens < md
- * (aus der früheren Sidebar extrahiert; nutzt die gemeinsame NAV_ITEMS-Quelle).
+ * MobileDrawer — vollständiges Menü für Screens < md, geöffnet über
+ * «Mehr» in der BottomNav. Nutzt die gemeinsame NAV_GROUPS-Quelle.
  */
-import { Fragment, useState } from "react";
+import { useEffect } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { LogOut, Menu, Reports, Xmark } from "@/lib/icons";
+import { LogOut, Reports, Xmark } from "@/lib/icons";
 import { useAuth } from "@/lib/auth";
+import { useMobileMenu } from "@/lib/store";
 import { clsx } from "clsx";
 import NotificationBell from "./NotificationBell";
-import { NAV_ITEMS, SETTINGS_ITEM, isNavItemActive } from "./navItems";
+import { NAV_GROUPS, SETTINGS_ITEM, isNavItemActive } from "./navItems";
 
 export default function MobileDrawer() {
   const { user, logout } = useAuth();
   const location = useLocation();
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
+  const { open, setOpen } = useMobileMenu();
+  const close = () => setOpen(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, setOpen]);
 
   const drawerContent = (
     <div className="flex flex-col h-full">
@@ -29,17 +38,21 @@ export default function MobileDrawer() {
           <span className="font-display text-accent font-semibold text-lg leading-tight">Pal</span>
         </div>
         <NotificationBell />
+        <button type="button" onClick={close} aria-label={t("common.closeMenu")} className="p-1 text-text-tertiary hover:text-text-primary">
+          <Xmark className="w-5 h-5" />
+        </button>
       </div>
 
       {/* Navigation */}
       <nav className="flex-1 px-2 py-4 space-y-1 overflow-y-auto scrollbar-hide">
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          return (
-            <Fragment key={item.path}>
+        {NAV_GROUPS.map((group) => (
+          <div key={group.labelKey} role="group" aria-label={t(group.labelKey)} className="pb-3">
+            <p className="px-3 pb-1 text-text-tertiary text-sm">{t(group.labelKey)}</p>
+            {group.items.map((item) => (
               <NavLink
+                key={item.path}
                 to={item.path}
-                onClick={() => setOpen(false)}
+                onClick={close}
                 className={clsx(
                   "flex items-center gap-3 px-3 py-2 rounded-md text-base font-medium transition-all duration-150",
                   isNavItemActive(location.pathname, item.path)
@@ -47,22 +60,19 @@ export default function MobileDrawer() {
                     : "text-text-secondary hover:text-text-primary hover:bg-bg-surface2"
                 )}
               >
-                <Icon className="w-4 h-4 flex-shrink-0" />
+                <item.icon className="w-4 h-4 flex-shrink-0" />
                 <span>{t(item.labelKey)}</span>
               </NavLink>
-              {item.dividerAfter && (
-                <div role="separator" aria-hidden className="my-2 mx-1 border-t border-border/50" />
-              )}
-            </Fragment>
-          );
-        })}
+            ))}
+          </div>
+        ))}
       </nav>
 
       {/* Einstellungen + User */}
       <div className="px-2 py-2 border-t border-border/50 space-y-1">
         <NavLink
           to={SETTINGS_ITEM.path}
-          onClick={() => setOpen(false)}
+          onClick={close}
           className={clsx(
             "flex items-center gap-3 px-3 py-2 rounded-md text-base font-medium transition-all duration-150",
             isNavItemActive(location.pathname, SETTINGS_ITEM.path)
@@ -98,29 +108,16 @@ export default function MobileDrawer() {
 
   return (
     <>
-      {/* Hamburger-Button */}
-      <button
-        className="md:hidden fixed top-3 right-3 z-50 p-box-sm bg-bg-surface/90 backdrop-blur rounded-lg border border-border/60 shadow-sm"
-        onClick={() => setOpen(!open)}
-        aria-label={open ? t("common.closeMenu") : t("common.openMenu")}
-      >
-        {open ? (
-          <Xmark className="w-4 h-4 text-text-primary" />
-        ) : (
-          <Menu className="w-4 h-4 text-text-primary" />
-        )}
-      </button>
-
       {/* Overlay */}
       {open && (
-        <div className="md:hidden fixed inset-0 bg-black/60 z-40" onClick={() => setOpen(false)} />
+        <div className="md:hidden fixed inset-0 bg-black/60 z-40" onClick={close} />
       )}
 
       {/* Drawer */}
       <div
         className={clsx(
-          "md:hidden fixed inset-y-0 left-0 z-50 w-64 bg-bg-surface border-r border-border/50 transform transition-transform duration-200",
-          open ? "translate-x-0" : "-translate-x-full"
+          "md:hidden fixed inset-y-0 left-0 z-50 w-64 bg-bg-surface border-r border-border/50 transform transition-[transform,visibility] duration-200",
+          open ? "translate-x-0" : "-translate-x-full invisible"
         )}
       >
         {drawerContent}

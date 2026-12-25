@@ -596,7 +596,7 @@
   font-size: var(--fs-xs);
   font-weight: 400;
   color: var(--fg-3);
-  padding: 4px 8px 4px;
+  padding: 12px 8px 4px;
   white-space: nowrap;
   overflow: hidden;
 }

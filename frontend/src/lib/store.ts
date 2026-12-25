@@ -50,3 +50,9 @@ export const useUiStore = create<UiState>()(
     { name: "budget-pal-ui-v1" }
   )
 );
+
+/** Menü «Mehr» auf dem Handy — bewusst nicht gespeichert, nach dem Laden ist es zu. */
+export const useMobileMenu = create<{ open: boolean; setOpen: (open: boolean) => void }>()((set) => ({
+  open: false,
+  setOpen: (open) => set({ open }),
+}));

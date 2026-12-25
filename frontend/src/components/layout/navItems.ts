@@ -1,10 +1,9 @@
 /**
  * Gemeinsame Navigations-Konfiguration für Rail (Desktop),
- * MobileDrawer (Hamburger) und BottomNav (Mobile-Tabs).
+ * MobileDrawer («Mehr») und BottomNav (Mobile-Tabs).
  * Labels sind i18n-Schlüssel im "common"-Namespace.
  */
 import {
-  Archive,
   Brain,
   Calendar,
   DashboardDots,
@@ -25,22 +24,47 @@ export type NavItem = {
   icon: IconComponent;
   /** i18n-Schlüssel, z. B. "nav.dashboard" */
   labelKey: string;
-  dividerAfter?: boolean;
 };
 
-export const NAV_ITEMS: NavItem[] = [
-  { path: "/", icon: DashboardDots, labelKey: "nav.dashboard" },
-  { path: "/finanzplan", icon: StatsReport, labelKey: "nav.finanzplan" },
-  { path: "/budget", icon: PiggyBank, labelKey: "nav.budget" },
-  { path: "/budgetplan", icon: Calendar, labelKey: "nav.budgetplan" },
-  { path: "/goals", icon: Position, labelKey: "nav.goals" },
-  { path: "/forecast", icon: Brain, labelKey: "nav.forecast" },
-  { path: "/projections", icon: GraphUp, labelKey: "nav.projections", dividerAfter: true },
-  { path: "/wizard", icon: MagicWand, labelKey: "nav.wizard" },
-  { path: "/transactions", icon: DataTransferBoth, labelKey: "nav.transactions" },
-  { path: "/import", icon: Upload, labelKey: "nav.import" },
-  { path: "/accounts", icon: Wallet, labelKey: "nav.accounts" },
-  { path: "/transactions/archived", icon: Archive, labelKey: "nav.archive" },
+export type NavGroup = {
+  /** i18n-Schlüssel der Überschrift */
+  labelKey: string;
+  items: NavItem[];
+};
+
+/** Vier Gruppen nach Tätigkeit; das Dashboard steht als Startseite zuoberst. */
+export const NAV_GROUPS: NavGroup[] = [
+  {
+    labelKey: "nav.groupUnderstand",
+    items: [
+      { path: "/", icon: DashboardDots, labelKey: "nav.dashboard" },
+      { path: "/budget", icon: PiggyBank, labelKey: "nav.budget" },
+    ],
+  },
+  {
+    labelKey: "nav.groupRecord",
+    items: [
+      { path: "/import", icon: Upload, labelKey: "nav.import" },
+      { path: "/transactions", icon: DataTransferBoth, labelKey: "nav.transactions" },
+      { path: "/accounts", icon: Wallet, labelKey: "nav.accounts" },
+      { path: "/wizard", icon: MagicWand, labelKey: "nav.wizard" },
+    ],
+  },
+  {
+    labelKey: "nav.groupPlan",
+    items: [
+      { path: "/budgetplan", icon: Calendar, labelKey: "nav.budgetplan" },
+      { path: "/goals", icon: Position, labelKey: "nav.goals" },
+      { path: "/finanzplan", icon: StatsReport, labelKey: "nav.finanzplan" },
+    ],
+  },
+  {
+    labelKey: "nav.groupForecast",
+    items: [
+      { path: "/forecast", icon: Brain, labelKey: "nav.forecast" },
+      { path: "/projections", icon: GraphUp, labelKey: "nav.projections" },
+    ],
+  },
 ];
 
 export const SETTINGS_ITEM: NavItem = {
@@ -49,9 +73,8 @@ export const SETTINGS_ITEM: NavItem = {
   labelKey: "nav.settings",
 };
 
-/** Aktiv-Logik — exakte Matches für "/" und "/transactions" (wegen /transactions/archived). */
+/** Aktiv-Logik — Unterseiten zählen mit (das Archiv gehört zu Reale Angaben). */
 export function isNavItemActive(pathname: string, path: string): boolean {
   if (path === "/") return pathname === "/";
-  if (path === "/transactions") return pathname === "/transactions";
   return pathname === path || pathname.startsWith(`${path}/`);
 }
