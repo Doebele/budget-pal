@@ -18,6 +18,7 @@ import { deduplicateWizardBatch } from "@/lib/wizardUtils";
 import { useTranslation } from "react-i18next";
 import { translateCategory } from "@/lib/categoryLabel";
 import ProgressBar from "@/components/ui/ProgressBar";
+import MonthOverview from "@/components/MonthOverview";
 import OnboardingProgress from "@/components/OnboardingProgress";
 
 // ── Stat card ─────────────────────────────────────────────────
@@ -145,17 +146,8 @@ export default function Dashboard() {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <h1 className="text-xl font-light text-text-primary">Dashboard</h1>
-          <p className="text-text-tertiary text-base mt-1">{range.label}</p>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center lg:justify-end">
-          <GranularityNavigator
-            granularity={granularity}
-            anchor={anchor}
-            onChange={(g, a) => {
-              setGranularity(g);
-              setAnchor(a);
-            }}
-          />
           <div className="flex gap-2 flex-wrap">
             <Link to="/import" className="btn-secondary flex items-center gap-2">
               <Upload className="w-4 h-4" />
@@ -171,6 +163,21 @@ export default function Dashboard() {
 
       {/* Onboarding-Fortschritt — verschwindet, sobald alles beisammen ist */}
       <OnboardingProgress />
+
+      <MonthOverview />
+
+      {/* Auswertung: ab hier gilt der gewählte Zeitraum */}
+      <div className="flex flex-col gap-3 pt-4 lg:flex-row lg:items-center lg:justify-between">
+        <h2 className="text-xl font-light text-text-primary">{t("pages:month.evaluation")}</h2>
+        <GranularityNavigator
+          granularity={granularity}
+          anchor={anchor}
+          onChange={(g, a) => {
+            setGranularity(g);
+            setAnchor(a);
+          }}
+        />
+      </div>
 
       {/* Stat cards */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
@@ -201,97 +208,6 @@ export default function Dashboard() {
           icon={GraphUp}
           colorClass={(stats?.net || 0) >= 0 ? "text-gain" : "text-loss"}
         />
-      </div>
-
-      {/* Health Score ueber die volle Breite, Nettoeinkommen darunter
-          (die Karte blendet sich ohne Wizard-Daten aus) */}
-      <HealthScoreWidget />
-      <NetIncomeCard compact />
-
-      {/* Cashflow — Reale vs. Empirische nebeneinander */}
-      <div className="card">
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <h2 className="text-text-primary font-semibold text-base">Cashflow</h2>
-            <p className="text-text-tertiary text-sm mt-1">{range.label}</p>
-          </div>
-          <div className="toggle-group shrink-0" role="group" aria-label="Sankey-Sortierung">
-            <button
-              type="button"
-              onClick={() => setSankeyFlowOrder("value")}
-              className={clsx("toggle-btn", sankeyFlowOrder === "value" && "active")}
-            >
-              {t("pages:ui.nach_betrag")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setSankeyFlowOrder("superCategory")}
-              className={clsx("toggle-btn", sankeyFlowOrder === "superCategory" && "active")}
-            >
-              {t("pages:ui.nach_kategorien")}
-            </button>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 xl:gap-8">
-          <div className="min-w-0">
-            <h3 className="text-text-secondary text-sm font-semibold mb-3">
-              {t("pages:ui.reale_angaben")}
-            </h3>
-            {sankeyDataReal.links.length > 0 ? (
-              <Suspense
-                fallback={
-                  <div
-                    style={{ height: 320 }}
-                    className="animate-pulse rounded-xl bg-bg-surface2"
-                  />
-                }
-              >
-                <SankeyChart
-                  data={sankeyDataReal}
-                  height={320}
-                  flowOrder={sankeyFlowOrder}
-                  superCategoryOrder={superCategoryOrderIds}
-                />
-              </Suspense>
-            ) : (
-              <div className="h-56 flex items-center justify-center text-text-tertiary text-base text-center px-3 rounded-xl bg-bg-surface2/40 border border-border/30">
-                {`Noch keine Transaktionen im gewählten Zeitraum (${range.label})`}
-              </div>
-            )}
-          </div>
-
-          <div className="min-w-0">
-            <h3 className="text-text-secondary text-sm font-semibold mb-3">
-              {t("pages:ui.empirische_angaben")}
-            </h3>
-            {wizardLoading ? (
-              <div className="h-56 flex items-center justify-center text-text-tertiary text-base rounded-xl bg-bg-surface2/40 border border-border/30">
-                {t("pages:ui.lade_empirische_angaben")}
-              </div>
-            ) : sankeyDataEmpirical.links.length > 0 ? (
-              <Suspense
-                fallback={
-                  <div
-                    style={{ height: 320 }}
-                    className="animate-pulse rounded-xl bg-bg-surface2"
-                  />
-                }
-              >
-                <SankeyChart
-                  data={sankeyDataEmpirical}
-                  height={320}
-                  flowOrder={sankeyFlowOrder}
-                  superCategoryOrder={superCategoryOrderIds}
-                />
-              </Suspense>
-            ) : (
-              <div className="h-56 flex items-center justify-center text-text-tertiary text-base text-center px-3 rounded-xl bg-bg-surface2/40 border border-border/30">
-                {t("pages:ui.keine_empirischen_angaben_bitte_zuerst_den_s")}
-              </div>
-            )}
-          </div>
-        </div>
       </div>
 
       {/* Top Ausgaben-Kategorien + Letzte Transaktionen (nebeneinander ab xl) */}
@@ -431,6 +347,97 @@ export default function Dashboard() {
           </div>
         </div>
       )}
+
+      {/* Cashflow — Reale vs. Empirische nebeneinander */}
+      <div className="card">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h2 className="text-text-primary font-semibold text-base">Cashflow</h2>
+            <p className="text-text-tertiary text-sm mt-1">{range.label}</p>
+          </div>
+          <div className="toggle-group shrink-0" role="group" aria-label="Sankey-Sortierung">
+            <button
+              type="button"
+              onClick={() => setSankeyFlowOrder("value")}
+              className={clsx("toggle-btn", sankeyFlowOrder === "value" && "active")}
+            >
+              {t("pages:ui.nach_betrag")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setSankeyFlowOrder("superCategory")}
+              className={clsx("toggle-btn", sankeyFlowOrder === "superCategory" && "active")}
+            >
+              {t("pages:ui.nach_kategorien")}
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 xl:gap-8">
+          <div className="min-w-0">
+            <h3 className="text-text-secondary text-sm font-semibold mb-3">
+              {t("pages:ui.reale_angaben")}
+            </h3>
+            {sankeyDataReal.links.length > 0 ? (
+              <Suspense
+                fallback={
+                  <div
+                    style={{ height: 320 }}
+                    className="animate-pulse rounded-xl bg-bg-surface2"
+                  />
+                }
+              >
+                <SankeyChart
+                  data={sankeyDataReal}
+                  height={320}
+                  flowOrder={sankeyFlowOrder}
+                  superCategoryOrder={superCategoryOrderIds}
+                />
+              </Suspense>
+            ) : (
+              <div className="h-56 flex items-center justify-center text-text-tertiary text-base text-center px-3 rounded-xl bg-bg-surface2/40 border border-border/30">
+                {`Noch keine Transaktionen im gewählten Zeitraum (${range.label})`}
+              </div>
+            )}
+          </div>
+
+          <div className="min-w-0">
+            <h3 className="text-text-secondary text-sm font-semibold mb-3">
+              {t("pages:ui.empirische_angaben")}
+            </h3>
+            {wizardLoading ? (
+              <div className="h-56 flex items-center justify-center text-text-tertiary text-base rounded-xl bg-bg-surface2/40 border border-border/30">
+                {t("pages:ui.lade_empirische_angaben")}
+              </div>
+            ) : sankeyDataEmpirical.links.length > 0 ? (
+              <Suspense
+                fallback={
+                  <div
+                    style={{ height: 320 }}
+                    className="animate-pulse rounded-xl bg-bg-surface2"
+                  />
+                }
+              >
+                <SankeyChart
+                  data={sankeyDataEmpirical}
+                  height={320}
+                  flowOrder={sankeyFlowOrder}
+                  superCategoryOrder={superCategoryOrderIds}
+                />
+              </Suspense>
+            ) : (
+              <div className="h-56 flex items-center justify-center text-text-tertiary text-base text-center px-3 rounded-xl bg-bg-surface2/40 border border-border/30">
+                {t("pages:ui.keine_empirischen_angaben_bitte_zuerst_den_s")}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Health Score ueber die volle Breite, Nettoeinkommen darunter
+          (die Karte blendet sich ohne Wizard-Daten aus) */}
+      <HealthScoreWidget />
+      <NetIncomeCard compact />
 
       {/* Quick nav */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">

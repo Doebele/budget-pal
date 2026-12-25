@@ -43,6 +43,7 @@ from app.services.currency_service import (
     normalize_reference_currency,
     convert_with_eur_rates,
 )
+from app.services.month_budget import month_overview
 from app.services.peer_group import peer_savings_rate
 from app.services.wizard_derive import (
     health_insurance_monthly,
@@ -250,6 +251,55 @@ async def _get_peer_benchmark(
         )
     )
     return result.scalar_one_or_none()
+
+
+# ── Month overview (dashboard) ────────────────────────────────
+
+class MonthCategory(BaseModel):
+    id: str
+    label: str
+    fixed: bool          # Fixkosten zählen nicht zum verfügbaren Betrag
+    budget: float
+    spent: float
+    remaining: float
+
+
+class UpcomingPayment(BaseModel):
+    id: int
+    description: str
+    amount: float
+    due_date: date
+
+
+class MonthOverviewResponse(BaseModel):
+    year: int
+    month: int
+    is_current: bool
+    reference_currency: str
+    has_budget: bool
+    has_bookings: bool
+    last_booking: Optional[date]
+    budget: float        # nur Alltagskategorien, ohne Fixkosten
+    spent: float
+    remaining: float
+    days_left: int
+    per_day: Optional[float]
+    categories: List[MonthCategory]
+    upcoming: List[UpcomingPayment]
+
+
+@router.get("/month", response_model=MonthOverviewResponse)
+async def budget_month(
+    year: Optional[int] = Query(None, ge=2000, le=2100),
+    month: Optional[int] = Query(None, ge=1, le=12),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Monatsansicht im Dashboard; ohne Angabe der laufende Monat."""
+    today = date.today()
+    return await month_overview(
+        current_user, db, year or today.year, month or today.month, today
+    )
 
 
 # ── Main endpoint ─────────────────────────────────────────────

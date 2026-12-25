@@ -153,6 +153,9 @@ services/
                       #   canton multipliers. peer_savings_rate() feeds the health score.
   plan_schedule.py    # Which months a plan entry falls in, and how often per month.
                       #   Frontend twin: frontend/src/lib/planSchedule.ts — keep in sync.
+  month_budget.py     # Budget (wizard) vs. spending (bookings) per supercategory. One
+                      #   calculation for the dashboard month view (/budget/month) and
+                      #   the budget warnings. "Available" excludes FIXED_COSTS.
   demo_data.py        # Anonymous sample household (fixed seed → reproducible)
 ```
 

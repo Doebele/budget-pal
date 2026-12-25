@@ -14,6 +14,7 @@ import pytest
 from app.services.plan_schedule import (
     applicable_months,
     monthly_equivalent,
+    next_due_date,
     occurrences_per_month,
 )
 
@@ -90,3 +91,24 @@ class TestMonthlyEquivalent:
 
     def test_monthly_is_unchanged(self):
         assert monthly_equivalent(250, "monthly") == 250
+
+
+class TestNextDueDate:
+    """Früher zählte ein Monat 30 Tage: der 1. Januar erschien als 27. Dezember."""
+
+    @pytest.mark.parametrize("periodicity,start,end,today,expected", [
+        ("monthly", date(2026, 1, 1), None, date(2026, 12, 25), date(2027, 1, 1)),
+        ("monthly", date(2026, 1, 15), None, date(2026, 6, 15), date(2026, 6, 15)),
+        ("monthly", date(2026, 1, 31), None, date(2026, 2, 10), date(2026, 2, 28)),
+        ("monthly", date(2026, 1, 31), None, date(2026, 3, 1), date(2026, 3, 31)),
+        ("quarterly", date(2025, 3, 10), None, date(2026, 4, 1), date(2026, 6, 10)),
+        ("halfyearly", date(2026, 1, 5), None, date(2026, 1, 6), date(2026, 7, 5)),
+        ("yearly", date(2024, 2, 29), None, date(2026, 1, 1), date(2026, 2, 28)),
+        ("weekly", date(2026, 6, 1), None, date(2026, 6, 16), date(2026, 6, 22)),
+        ("weekly", date(2026, 6, 1), None, date(2026, 6, 15), date(2026, 6, 15)),
+        ("once", date(2026, 5, 1), None, date(2026, 5, 30), None),
+        ("monthly", date(2026, 1, 20), date(2026, 6, 16), date(2026, 6, 15), None),
+        ("monthly", date(2026, 9, 1), None, date(2026, 6, 15), date(2026, 9, 1)),
+    ])
+    def test_next_due(self, periodicity, start, end, today, expected):
+        assert next_due_date(periodicity, start, end, today) == expected
