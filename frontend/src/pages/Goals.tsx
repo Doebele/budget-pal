@@ -3,7 +3,8 @@
  */
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { goalsApi } from "@/lib/api";
+import { accountsApi, goalsApi } from "@/lib/api";
+import { formatDate } from "@/lib/format";
 import { formatAmount } from "@/lib/theme";
 import { Calendar, EditPencil, GraphUp, NavArrowRight, Plus, Position, Trash, Trophy, Wallet, Xmark } from "@/lib/icons";
 import { clsx } from "clsx";
@@ -25,12 +26,19 @@ interface Goal {
   deadline?: string | null;
   linked_account_id?: number | null;
   linked_account_name?: string | null;
+  linked_balance_date?: string | null;
   notes?: string | null;
   is_achieved: boolean;
   progress_pct: number;
   remaining: number;
   months_to_target?: number | null;
   eta?: string | null;
+}
+
+interface AccountOption {
+  id: number;
+  name: string;
+  account_type: string;
 }
 
 const GOAL_TYPE_META: Record<GoalType, { label: string; emoji: string; color: string }> = {
@@ -47,6 +55,7 @@ const DEFAULT_FORM = {
   goal_type: "savings" as GoalType,
   target_amount: "",
   current_amount: "0",
+  linked_account_id: "",
   monthly_contribution: "",
   deadline: "",
   notes: "",
@@ -65,6 +74,17 @@ export default function Goals() {
     queryFn: () => goalsApi.list().then((r) => r.data),
   });
 
+  const { data: accounts = [] } = useQuery<AccountOption[]>({
+    queryKey: ["accounts"],
+    queryFn: () => accountsApi.list().then((r) => r.data),
+  });
+  // Bei Schulden ist der Stand der abbezahlte Betrag, nicht der Kontostand
+  const canLink = form.goal_type !== "debt_payoff" && accounts.length > 0;
+  const linkedId = canLink && form.linked_account_id ? Number(form.linked_account_id) : null;
+  // Ein Konto gehört zu höchstens einem Ziel, sonst zählte dasselbe Geld doppelt
+  const takenBy = (accountId: number) =>
+    goals.find((g) => g.linked_account_id === accountId && g.id !== editingGoal?.id);
+
   const createMut = useMutation({
     mutationFn: (data: Record<string, unknown>) => goalsApi.create(data),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["goals"] }); resetForm(); },
@@ -80,7 +100,11 @@ export default function Goals() {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["goals"] }); setConfirmDeleteId(null); },
   });
 
+  const saveFailed = createMut.isError || updateMut.isError;
+
   function resetForm() {
+    createMut.reset();
+    updateMut.reset();
     setShowForm(false);
     setEditingGoal(null);
     setForm(DEFAULT_FORM);
@@ -93,6 +117,7 @@ export default function Goals() {
       goal_type: g.goal_type,
       target_amount: String(g.target_amount),
       current_amount: String(g.current_amount),
+      linked_account_id: g.linked_account_id ? String(g.linked_account_id) : "",
       monthly_contribution: String(g.monthly_contribution),
       deadline: g.deadline ? g.deadline.slice(0, 10) : "",
       notes: g.notes ?? "",
@@ -107,6 +132,7 @@ export default function Goals() {
       goal_type: form.goal_type,
       target_amount: parseFloat(form.target_amount) || 0,
       current_amount: parseFloat(form.current_amount) || 0,
+      linked_account_id: linkedId,
       monthly_contribution: parseFloat(form.monthly_contribution) || 0,
       deadline: form.deadline || null,
       notes: form.notes || null,
@@ -198,15 +224,43 @@ export default function Goals() {
               />
             </div>
             <div>
-              <label className="block text-sm text-text-tertiary mb-1">Aktueller Stand (CHF)</label>
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                className="input input-amount w-full font-mono"
-                value={form.current_amount}
-                onChange={(e) => setForm((f) => ({ ...f, current_amount: e.target.value }))}
-              />
+              <label className="block text-sm text-text-tertiary mb-1" htmlFor="goal-source">
+                {canLink ? t("pages:goals.source") : "Aktueller Stand (CHF)"}
+              </label>
+              {canLink && (
+                <select
+                  id="goal-source"
+                  className="input w-full"
+                  value={form.linked_account_id}
+                  onChange={(e) => setForm((f) => ({ ...f, linked_account_id: e.target.value }))}
+                >
+                  <option value="">{t("pages:goals.manual")}</option>
+                  {[...accounts]
+                    .sort((a, b) => Number(b.account_type === "savings") - Number(a.account_type === "savings"))
+                    .map((a) => {
+                      const other = takenBy(a.id);
+                      return (
+                        <option key={a.id} value={a.id} disabled={!!other}>
+                          {a.name}{other ? ` (${t("pages:goals.taken", { goal: other.name })})` : ""}
+                        </option>
+                      );
+                    })}
+                </select>
+              )}
+              {linkedId ? (
+                <p className="text-sm text-text-tertiary mt-1">{t("pages:goals.followHint")}</p>
+              ) : (
+                <input
+                  id={canLink ? undefined : "goal-source"}
+                  aria-label="Aktueller Stand (CHF)"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  className={clsx("input input-amount w-full font-mono", canLink && "mt-2")}
+                  value={form.current_amount}
+                  onChange={(e) => setForm((f) => ({ ...f, current_amount: e.target.value }))}
+                />
+              )}
             </div>
             <div>
               <label className="block text-sm text-text-tertiary mb-1">{t("pages:ui.monatliche_einlage_chf")}</label>
@@ -229,6 +283,9 @@ export default function Goals() {
                 onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
               />
             </div>
+            {saveFailed && (
+              <p role="alert" className="md:col-span-2 text-sm text-loss">{t("pages:goals.saveFailed")}</p>
+            )}
             <div className="md:col-span-2 flex justify-end gap-2 pt-2">
               <button type="button" onClick={resetForm} className="btn-secondary">
                 {t("pages:ui.abbrechen")}
@@ -347,7 +404,7 @@ function GoalCard({ goal, onEdit, onDelete, confirmDelete, onCancelDelete, onCon
             <p className="text-text-tertiary text-sm">{meta.label}</p>
           </div>
         </div>
-        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+        <div className="flex items-center gap-1 sm:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0">
           <button onClick={onEdit} className="text-text-tertiary hover:text-accent transition-colors p-1">
             <EditPencil className="w-3.5 h-3.5" />
           </button>
@@ -410,7 +467,12 @@ function GoalCard({ goal, onEdit, onDelete, confirmDelete, onCancelDelete, onCon
         {goal.linked_account_name && (
           <span className="flex items-center gap-1 px-2 py-1 bg-bg-surface2 rounded-full text-text-secondary">
             <Wallet className="w-2.5 h-2.5" />
-            {goal.linked_account_name}
+            {goal.linked_balance_date
+              ? t("pages:goals.asOf", {
+                  account: goal.linked_account_name,
+                  date: formatDate(goal.linked_balance_date),
+                })
+              : goal.linked_account_name}
           </span>
         )}
       </div>

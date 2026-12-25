@@ -115,6 +115,7 @@ export default function Accounts() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["accounts"] });
+      queryClient.invalidateQueries({ queryKey: ["goals"] });
       resetForm();
     },
   });
@@ -129,6 +130,7 @@ export default function Accounts() {
       setShowDeleteModal(false);
       setAccountToDelete(null);
       queryClient.invalidateQueries({ queryKey: ["accounts"], refetchType: "all" });
+      queryClient.invalidateQueries({ queryKey: ["goals"] });
     },
     onError: (error) => {
       console.error("[Accounts] Delete error:", error);
