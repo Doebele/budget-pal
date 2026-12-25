@@ -17,6 +17,7 @@ import { useThemeColors, type FontScale } from "@/hooks/useThemeColors";
 import type { SuperCategory } from "@/lib/categories";
 import { EyeClosed } from "@/lib/icons";
 import { useTranslation } from "react-i18next";
+import i18n from "@/i18n";
 
 // ── Public types ───────────────────────────────────────────────
 export interface GaugeRow {
@@ -191,7 +192,7 @@ function makeOption(row: GaugeRow, hasPeer: boolean, colors: ThemePalette, fs: F
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       formatter: (params: any) => {
         if (params.seriesName === "Historisch") {
-          return `<b>Historisch</b><br/>
+          return `<b>${i18n.t("common:sources.actualBar")}</b><br/>
             ${formatCHF(actual)}
             ${hasPeerVal ? `<br/><span style="color:${colors.textTertiary}">${pctLabel(actual, peer!)}</span>` : ""}`;
         }
@@ -199,7 +200,7 @@ function makeOption(row: GaugeRow, hasPeer: boolean, colors: ThemePalette, fs: F
           return `<b>Peer-Ø (Benchmark)</b><br/>${formatCHF(peer ?? 0)}`;
         }
         if (params.seriesName === "Empirisch") {
-          return `<b>Empirisch (Soll)</b><br/>${formatCHF(planned)}`;
+          return `<b>${i18n.t("common:sources.plannedBar")}</b><br/>${formatCHF(planned)}`;
         }
         return params.seriesName;
       },
@@ -235,7 +236,7 @@ export default function CategoryGaugeChart({ rows, hasPeer, onToggleHide }: Cate
       <div className="flex flex-wrap gap-x-5 gap-y-2 mb-4 text-sm leading-relaxed text-text-tertiary">
         <span className="flex items-center gap-1">
           <span className="w-3 h-3 rounded-full inline-block bg-accent/80" />
-          Historisch (Ist)
+          {t("common:sources.actualBar")}
         </span>
         {hasPeer && (
           <span className="flex items-center gap-1">
@@ -245,7 +246,7 @@ export default function CategoryGaugeChart({ rows, hasPeer, onToggleHide }: Cate
         )}
         <span className="flex items-center gap-1">
           <span className="w-3 h-3 rounded-full inline-block bg-accent/30" />
-          Empirisch (Soll)
+          {t("common:sources.plannedBar")}
         </span>
       </div>
 

@@ -75,6 +75,8 @@ So "empirical" here means *modelled*, and "actual" means *observed* — the
 reverse of the ordinary meaning of "empirical". The naming is established
 across the UI, the i18n keys, the API (`mode=wizard` vs. `mode=past`) and the
 database; do not rename it, but never infer the meaning from the word alone.
+In the UI every label carries an explanation: «geschätzt» (empirical) and «vom
+Konto» (actual). Take it from the i18n keys `common:sources.*`, never hard-code it.
 
 Where the distinction matters:
 - `Budget` rows with a non-null `notes` field come from the wizard (empirical);

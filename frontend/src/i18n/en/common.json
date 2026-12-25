@@ -21,6 +21,17 @@
     "archive": "Archive",
     "settings": "Settings"
   },
+  "sources": {
+    "actual": "Actual Data (from your accounts)",
+    "empirical": "Empirical Data (estimated)",
+    "actualHint": "from your accounts",
+    "empiricalHint": "estimated",
+    "actualShort": "From accounts",
+    "empiricalShort": "Estimated",
+    "actualBar": "Actual (from accounts)",
+    "plannedBar": "Planned (estimated)",
+    "forecast": "Forecast (estimated)"
+  },
   "rail": {
     "collapseSidebar": "Collapse sidebar",
     "expandSidebar": "Expand sidebar",

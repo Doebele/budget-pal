@@ -61,7 +61,12 @@ export default function MobileDrawer() {
                 )}
               >
                 <item.icon className="w-4 h-4 flex-shrink-0" />
-                <span>{t(item.labelKey)}</span>
+                <span>
+                  {t(item.labelKey)}
+                  {item.hintKey && (
+                    <span className="block text-2xs font-normal text-text-tertiary">{t(item.hintKey)}</span>
+                  )}
+                </span>
               </NavLink>
             ))}
           </div>

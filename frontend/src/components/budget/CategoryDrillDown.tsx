@@ -117,7 +117,7 @@ export default function CategoryDrillDown({
           <div className="px-5 py-4 border-b border-border-subtle">
             <div className="grid grid-cols-2 gap-3 mb-3">
               <div className="bg-bg-surface2 rounded-xl px-3 py-2">
-                <p className="text-text-tertiary text-sm mb-1">IST (Historisch)</p>
+                <p className="text-text-tertiary text-sm mb-1">{t("common:sources.actualBar")}</p>
                 <p
                   className={clsx(
                     "text-lg font-mono font-semibold",
@@ -128,7 +128,7 @@ export default function CategoryDrillDown({
                 </p>
               </div>
               <div className="bg-bg-surface2 rounded-xl px-3 py-2">
-                <p className="text-text-tertiary text-sm mb-1">SOLL (Empirisch)</p>
+                <p className="text-text-tertiary text-sm mb-1">{t("common:sources.plannedBar")}</p>
                 <p className="text-lg font-mono font-semibold text-text-secondary">
                   {hasPlanned ? formatCHF(planned!) : "—"}
                 </p>

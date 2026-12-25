@@ -649,6 +649,14 @@
   text-overflow: ellipsis;
 }
 
+.rail-hint {
+  display: block;
+  font-size: var(--fs-2xs);
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--fg-3);
+}
+
 .rail-badge {
   margin-left: auto;
   font-family: var(--font-mono);

@@ -495,7 +495,7 @@ export default function Forecast() {
               <option value="">{t("pages:ui.scenario")}…</option>
               {savedScenarios.map((sc) => (
                 <option key={sc.id} value={sc.id}>
-                  {sc.name} · {t(sc.parameters.basis === "empirical" ? "common:nav.wizard" : "common:nav.transactions")}
+                  {sc.name} · {t(sc.parameters.basis === "empirical" ? "common:sources.empirical" : "common:sources.actual")}
                 </option>
               ))}
             </select>
@@ -536,7 +536,7 @@ export default function Forecast() {
             onClick={() => setBasis(b)}
             className={clsx("toggle-btn", basis === b && "active")}
           >
-            {t(b === "actual" ? "common:nav.transactions" : "common:nav.wizard")}
+            {t(b === "actual" ? "common:sources.actual" : "common:sources.empirical")}
           </button>
         ))}
       </div>

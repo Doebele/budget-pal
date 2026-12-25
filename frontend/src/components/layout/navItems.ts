@@ -24,6 +24,8 @@ export type NavItem = {
   icon: IconComponent;
   /** i18n-Schlüssel, z. B. "nav.dashboard" */
   labelKey: string;
+  /** Kurze Erklärung unter der Beschriftung */
+  hintKey?: string;
 };
 
 export type NavGroup = {
@@ -45,9 +47,9 @@ export const NAV_GROUPS: NavGroup[] = [
     labelKey: "nav.groupRecord",
     items: [
       { path: "/import", icon: Upload, labelKey: "nav.import" },
-      { path: "/transactions", icon: DataTransferBoth, labelKey: "nav.transactions" },
+      { path: "/transactions", icon: DataTransferBoth, labelKey: "nav.transactions", hintKey: "sources.actualHint" },
       { path: "/accounts", icon: Wallet, labelKey: "nav.accounts" },
-      { path: "/wizard", icon: MagicWand, labelKey: "nav.wizard" },
+      { path: "/wizard", icon: MagicWand, labelKey: "nav.wizard", hintKey: "sources.empiricalHint" },
     ],
   },
   {

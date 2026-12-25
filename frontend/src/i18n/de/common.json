@@ -21,6 +21,17 @@
     "archive": "Archiv",
     "settings": "Einstellungen"
   },
+  "sources": {
+    "actual": "Reale Angaben (vom Konto)",
+    "empirical": "Empirische Angaben (geschätzt)",
+    "actualHint": "vom Konto",
+    "empiricalHint": "geschätzt",
+    "actualShort": "Vom Konto",
+    "empiricalShort": "Geschätzt",
+    "actualBar": "Ist (vom Konto)",
+    "plannedBar": "Soll (geschätzt)",
+    "forecast": "Prognose (geschätzt)"
+  },
   "rail": {
     "collapseSidebar": "Seitenleiste einklappen",
     "expandSidebar": "Seitenleiste ausklappen",
