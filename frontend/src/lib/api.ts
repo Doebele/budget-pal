@@ -351,7 +351,35 @@ export const budgetsApi = {
 export const budgetApi = {
   multiAnalysis: (params?: Record<string, unknown>) =>
     api.get("/budget/multi-analysis", { params }),
+  /** Monatsansicht im Dashboard: Rest, Kategorien, nächste Zahlungen */
+  month: (year: number, month: number) =>
+    api.get<MonthOverview>("/budget/month", { params: { year, month } }),
 };
+
+export interface MonthOverview {
+  year: number;
+  month: number;
+  is_current: boolean;
+  reference_currency: string;
+  has_budget: boolean;
+  has_bookings: boolean;
+  last_booking: string | null;
+  /** budget/spent/remaining: nur Alltagskategorien, ohne Fixkosten */
+  budget: number;
+  spent: number;
+  remaining: number;
+  days_left: number;
+  per_day: number | null;
+  categories: Array<{
+    id: string;
+    label: string;
+    fixed: boolean;
+    budget: number;
+    spent: number;
+    remaining: number;
+  }>;
+  upcoming: Array<{ id: number; description: string; amount: number; due_date: string }>;
+}
 
 /** Supercategory taxonomy (shared/taxonomy.json + merged Category rows) */
 export const taxonomyApi = {

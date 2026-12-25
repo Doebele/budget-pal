@@ -19,10 +19,11 @@ from typing import List, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, and_, extract, func
 
-from app.core.taxonomy import load_merged_taxonomy_for_user, resolve_super_category_row
-from app.models.models import Budget, Transaction, Account, User, RecurringPlan, counted_in_totals
+from app.core.taxonomy import load_merged_taxonomy_for_user
+from app.models.models import Transaction, Account, User, RecurringPlan, counted_in_totals
 from app.services.currency_service import currency_service, convert_with_eur_rates, normalize_reference_currency
-from app.services.plan_schedule import MONTH_STEP, monthly_equivalent, next_due_date
+from app.services.month_budget import FIXED_COSTS, planned_by_super, spent_by_super
+from app.services.plan_schedule import next_due_date
 
 
 # ── Dataclass-like result ─────────────────────────────────────
@@ -330,10 +331,6 @@ async def _detect_upcoming_bills(
 #: Unzugeordnetes, und Steuern werden in wenigen grossen Raten bezahlt.
 _NO_BUDGET_ALERT = {"sparen", "sonstiges", "steuern"}
 
-#: Fixkosten sind nach der Monatszahlung immer (fast) ausgeschöpft — hier warnt
-#: nur eine echte Überschreitung.
-_FIXED_COSTS = {"wohnen", "versicherungen", "abos"}
-
 #: Rundungsdifferenzen (Miete 1'850 geplant, 1'850.05 gebucht) sind keine Überschreitung.
 _OVERRUN_TOLERANCE = 0.01
 
@@ -353,44 +350,13 @@ async def _detect_budget_overrun(
     «Streaming») heissen verschieden; vergleichbar sind sie erst auf der Ebene
     der Oberkategorie — dieselbe Zuordnung wie in der Budgetanalyse.
     """
-    budgets = (await db.execute(
-        select(Budget)
-        .where(
-            Budget.user_id == user_id,
-            Budget.notes.isnot(None),
-        )
-        .order_by(Budget.created_at.desc(), Budget.id.desc())
-    )).scalars().all()
-
-    # Deduplicate — keep latest per wizard label (notes)
-    plan_by_label: dict[str, float] = {}
-    for b in budgets:
-        key = (b.notes or "").strip()
-        if key and key not in plan_by_label:
-            plan_by_label[key] = abs(b.amount)
-    if not plan_by_label:
-        return []
-
     taxonomy = await load_merged_taxonomy_for_user(db, user_id)
-
-    planned_by_sc: dict[str, float] = {}
-    labels: dict[str, str] = {}
-    for label, amount in plan_by_label.items():
-        sc = resolve_super_category_row(taxonomy, label, is_wizard=True)
-        planned_by_sc[sc["id"]] = planned_by_sc.get(sc["id"], 0) + amount
-        labels[sc["id"]] = sc["label"]
-
+    planned_by_sc = await planned_by_super(db, user_id, taxonomy, ref, rates)
     month_start = today.replace(day=1)
-    actual_by_sc: dict[str, float] = {}
-    for t in rows:
-        if t.date.date() < month_start or t.amount >= 0:
-            continue
-        sc_id = resolve_super_category_row(taxonomy, (t.category or "").strip())["id"]
-        amount = abs(_ref_amount(t, ref, rates))
-        # Das Budget ist ein Monatswert: eine Jahresprämie zählt mit einem Zwölftel.
-        if t.is_recurring and MONTH_STEP.get(t.periodicity or "monthly", 1) > 1:
-            amount = monthly_equivalent(amount, t.periodicity)
-        actual_by_sc[sc_id] = actual_by_sc.get(sc_id, 0) + amount
+    actual_by_sc = spent_by_super(
+        [t for t in rows if t.date.date() >= month_start], taxonomy, ref, rates
+    )
+    labels = {sc["id"]: sc["label"] for sc in taxonomy}
 
     hits: List[tuple[float, AnomalyFinding]] = []
     for sc_id, planned in planned_by_sc.items():
@@ -401,7 +367,7 @@ async def _detect_budget_overrun(
         if ratio > 1 + _OVERRUN_TOLERANCE:
             kind, severity, title, verb = (
                 "budget_overrun", "alert", "Budget überschritten", "aufgebraucht")
-        elif ratio >= 0.8 and sc_id not in _FIXED_COSTS:
+        elif ratio >= 0.8 and sc_id not in FIXED_COSTS:
             kind, severity, title, verb = (
                 "budget_warning", "warning", "Budget fast ausgeschöpft", "verbraucht")
         else:
