@@ -11,7 +11,8 @@ einfach statt 4,33-fach in die Summen einging.
 
 from __future__ import annotations
 
-from datetime import date
+from calendar import monthrange
+from datetime import date, timedelta
 from typing import List, Optional
 
 #: Wie oft ein Eintrag pro Monat anfällt. 52/12 ≈ 4.33 Wochen je Monat —
@@ -68,6 +69,39 @@ def applicable_months(
         return [anchor] if start_date.year == year and first <= anchor <= last else []
 
     return [m for m in range(first, last + 1) if (m - anchor) % step == 0]
+
+
+def next_due_date(
+    periodicity: Optional[str],
+    start_date: date,
+    end_date: Optional[date],
+    today: date,
+) -> Optional[date]:
+    """Nächste Fälligkeit ab heute (heute eingeschlossen), sonst None.
+
+    Gerechnet wird in Kalendermonaten, nicht in festen 30 Tagen: eine Zahlung
+    am 1. bleibt am 1. Der 31. fällt in kürzeren Monaten auf den letzten Tag.
+    """
+    p = periodicity or "monthly"
+    if start_date >= today or p == "once":
+        due = start_date
+    elif p == "weekly":
+        due = today + timedelta(days=(start_date - today).days % 7)
+    else:
+        step = MONTH_STEP.get(p, 1)
+        elapsed = (today.year - start_date.year) * 12 + today.month - start_date.month
+        due = _add_months(start_date, elapsed // step * step)
+        if due < today:
+            due = _add_months(start_date, (elapsed // step + 1) * step)
+
+    if due < today or (end_date is not None and due > end_date):
+        return None
+    return due
+
+
+def _add_months(start: date, months: int) -> date:
+    year, month0 = divmod(start.year * 12 + start.month - 1 + months, 12)
+    return date(year, month0 + 1, min(start.day, monthrange(year, month0 + 1)[1]))
 
 
 def monthly_equivalent(amount: float, periodicity: Optional[str]) -> float:

@@ -19,8 +19,10 @@ from typing import List, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, and_, extract, func
 
-from app.models.models import Transaction, Account, User, RecurringPlan, counted_in_totals
+from app.core.taxonomy import load_merged_taxonomy_for_user, resolve_super_category_row
+from app.models.models import Budget, Transaction, Account, User, RecurringPlan, counted_in_totals
 from app.services.currency_service import currency_service, convert_with_eur_rates, normalize_reference_currency
+from app.services.plan_schedule import MONTH_STEP, monthly_equivalent, next_due_date
 
 
 # ── Dataclass-like result ─────────────────────────────────────
@@ -280,21 +282,12 @@ def _detect_large_cash(rows, ref, rates, recent_cutoff) -> List[AnomalyFinding]:
 
 # ── Cashflow-specific detectors (async, need DB access) ───────
 
-PERIODICITY_DAYS = {
-    "weekly":     7,
-    "monthly":    30,
-    "quarterly":  91,
-    "halfyearly": 182,
-    "yearly":     365,
-}
-
-
 async def _detect_upcoming_bills(
     user_id: int, db: AsyncSession, today: date, ref: str, rates: dict
 ) -> List[AnomalyFinding]:
     """
     Find RecurringPlan expense entries whose next occurrence falls within 7 days.
-    For each plan entry the next occurrence is estimated from start_date + N × period.
+    The next occurrence comes from plan_schedule.next_due_date (calendar months).
 
     Der Betrag wird in die Referenzwaehrung umgerechnet: `plan.amount` steht in
     der Waehrung der Planzeile, wurde hier aber unbesehen als CHF beschriftet.
@@ -313,17 +306,9 @@ async def _detect_upcoming_bills(
     findings: List[AnomalyFinding] = []
 
     for plan in plans:
-        if plan.end_date and plan.end_date < today:
-            continue
-        period_days = PERIODICITY_DAYS.get(plan.periodicity or "monthly", 30)
-        start = plan.start_date or today
+        next_occ = next_due_date(plan.periodicity, plan.start_date, plan.end_date, today)
 
-        # Advance start_date by multiples of period until >= today
-        next_occ = start
-        while next_occ < today:
-            next_occ = next_occ + timedelta(days=period_days)
-
-        if today <= next_occ <= horizon:
+        if next_occ is not None and next_occ <= horizon:
             days_away = (next_occ - today).days
             when_str = "heute" if days_away == 0 else f"in {days_away} Tag{'en' if days_away != 1 else ''}"
             amt = abs(convert_with_eur_rates(
@@ -341,6 +326,18 @@ async def _detect_upcoming_bills(
     return findings[:5]
 
 
+#: Kein sinnvoller Monatsvergleich: Sparen ist keine Ausgabe, «Sonstiges» sammelt
+#: Unzugeordnetes, und Steuern werden in wenigen grossen Raten bezahlt.
+_NO_BUDGET_ALERT = {"sparen", "sonstiges", "steuern"}
+
+#: Fixkosten sind nach der Monatszahlung immer (fast) ausgeschöpft — hier warnt
+#: nur eine echte Überschreitung.
+_FIXED_COSTS = {"wohnen", "versicherungen", "abos"}
+
+#: Rundungsdifferenzen (Miete 1'850 geplant, 1'850.05 gebucht) sind keine Überschreitung.
+_OVERRUN_TOLERANCE = 0.01
+
+
 async def _detect_budget_overrun(
     user_id: int,
     db: AsyncSession,
@@ -350,68 +347,74 @@ async def _detect_budget_overrun(
     today: date,
 ) -> List[AnomalyFinding]:
     """
-    Compare this month's spending per category to the wizard planned budget.
-    Flag categories that exceeded 80% of their monthly plan.
-    """
-    from app.models.models import Budget
-    import json
+    Compare this month's spending with the wizard budget per supercategory.
 
-    # Load wizard budgets (notes field = category label, amount = monthly CHF)
+    Wizard-Bezeichnungen («Miete», «Netflix») und Buchungskategorien («Wohnen»,
+    «Streaming») heissen verschieden; vergleichbar sind sie erst auf der Ebene
+    der Oberkategorie — dieselbe Zuordnung wie in der Budgetanalyse.
+    """
     budgets = (await db.execute(
         select(Budget)
         .where(
             Budget.user_id == user_id,
             Budget.notes.isnot(None),
         )
-        .order_by(Budget.created_at.desc())
+        .order_by(Budget.created_at.desc(), Budget.id.desc())
     )).scalars().all()
 
-    if not budgets:
+    # Deduplicate — keep latest per wizard label (notes)
+    plan_by_label: dict[str, float] = {}
+    for b in budgets:
+        key = (b.notes or "").strip()
+        if key and key not in plan_by_label:
+            plan_by_label[key] = abs(b.amount)
+    if not plan_by_label:
         return []
 
-    # Deduplicate — keep latest per category label (notes)
-    plan_by_cat: dict[str, float] = {}
-    for b in budgets:
-        key = (b.notes or "").strip().lower()
-        if key and key not in plan_by_cat:
-            plan_by_cat[key] = abs(b.amount)
+    taxonomy = await load_merged_taxonomy_for_user(db, user_id)
 
-    # Actual spending this month
+    planned_by_sc: dict[str, float] = {}
+    labels: dict[str, str] = {}
+    for label, amount in plan_by_label.items():
+        sc = resolve_super_category_row(taxonomy, label, is_wizard=True)
+        planned_by_sc[sc["id"]] = planned_by_sc.get(sc["id"], 0) + amount
+        labels[sc["id"]] = sc["label"]
+
     month_start = today.replace(day=1)
-    actual_by_cat: dict[str, float] = {}
+    actual_by_sc: dict[str, float] = {}
     for t in rows:
         if t.date.date() < month_start or t.amount >= 0:
             continue
-        cat = (t.category or "").strip().lower()
-        if not cat:
-            continue
-        actual_by_cat[cat] = actual_by_cat.get(cat, 0) + abs(_ref_amount(t, ref, rates))
+        sc_id = resolve_super_category_row(taxonomy, (t.category or "").strip())["id"]
+        amount = abs(_ref_amount(t, ref, rates))
+        # Das Budget ist ein Monatswert: eine Jahresprämie zählt mit einem Zwölftel.
+        if t.is_recurring and MONTH_STEP.get(t.periodicity or "monthly", 1) > 1:
+            amount = monthly_equivalent(amount, t.periodicity)
+        actual_by_sc[sc_id] = actual_by_sc.get(sc_id, 0) + amount
 
-    findings: List[AnomalyFinding] = []
-    for cat_key, planned in plan_by_cat.items():
-        if planned <= 0:
+    hits: List[tuple[float, AnomalyFinding]] = []
+    for sc_id, planned in planned_by_sc.items():
+        if planned <= 0 or sc_id in _NO_BUDGET_ALERT:
             continue
-        actual = actual_by_cat.get(cat_key, 0)
+        actual = actual_by_sc.get(sc_id, 0)
         ratio = actual / planned
-        if ratio >= 1.0:
-            findings.append(AnomalyFinding(
-                type="budget_overrun",
-                severity="alert",
-                title=f"Budget überschritten: {cat_key.title()}",
-                body=f"{ref} {actual:,.2f} von {ref} {planned:,.2f} ({ratio * 100:.0f}%) aufgebraucht.",
-                amount=round(actual, 2),
-                currency=ref,
-            ))
-        elif ratio >= 0.8:
-            findings.append(AnomalyFinding(
-                type="budget_warning",
-                severity="warning",
-                title=f"Budget fast ausgeschöpft: {cat_key.title()}",
-                body=f"{ref} {actual:,.2f} von {ref} {planned:,.2f} ({ratio * 100:.0f}%) verbraucht.",
-                amount=round(actual, 2),
-                currency=ref,
-            ))
+        if ratio > 1 + _OVERRUN_TOLERANCE:
+            kind, severity, title, verb = (
+                "budget_overrun", "alert", "Budget überschritten", "aufgebraucht")
+        elif ratio >= 0.8 and sc_id not in _FIXED_COSTS:
+            kind, severity, title, verb = (
+                "budget_warning", "warning", "Budget fast ausgeschöpft", "verbraucht")
+        else:
+            continue
+        hits.append((ratio, AnomalyFinding(
+            type=kind,
+            severity=severity,
+            title=f"{title}: {labels[sc_id]}",
+            body=f"{ref} {actual:,.2f} von {ref} {planned:,.2f} ({ratio * 100:.0f}%) {verb}.",
+            amount=round(actual, 2),
+            currency=ref,
+        )))
 
-    # Sort by ratio desc, cap at 4
-    findings.sort(key=lambda f: -(f.amount or 0))
-    return findings[:4]
+    # Die stärkste Überschreitung zuerst, höchstens vier
+    hits.sort(key=lambda h: -h[0])
+    return [finding for _, finding in hits[:4]]
