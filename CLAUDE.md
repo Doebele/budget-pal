@@ -219,6 +219,8 @@ lib/
   api.ts          # Single Axios instance with JWT interceptor. All API calls grouped by domain:
                   # authApi, accountsApi, transactionsApi, importsApi, projectionsApi, etc.
   auth.tsx        # AuthContext + useAuth() — token in localStorage (key: budget_pal_token)
+  whatIf.ts       # «Was wäre wenn»: applies the changes of a variant to a forecast, in the
+                  #   browser only; saved in the scenario's `parameters.what_if`
   categories.ts   # useTaxonomy() hook — merges shared/taxonomy.json with per-user /api/taxonomy
 
 pages/            # One file per route. Pages own their data-fetching via TanStack Query.

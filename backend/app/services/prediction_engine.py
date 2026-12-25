@@ -437,6 +437,10 @@ class PredictionEngine:
         """
         Recurring transactions (last 12 months) → {category: monthly_equivalent}
         in reference currency.
+
+        Kategorien mit einer Buchung ohne bekannten Rhythmus fehlen im Ergebnis:
+        als «monatlich» gelesen, zählte ein Bonus vom März zwölffach. Für sie
+        gilt der gemessene Monatsschnitt.
         """
         account_subq = (
             select(Account.id)
@@ -470,18 +474,24 @@ class PredictionEngine:
 
         result = await db.execute(stmt)
         groups: Dict[tuple, List[float]] = defaultdict(list)
+        unknown_rhythm: set = set()
         for r in result.all():
             if r.category == INVEST_CATEGORY:
                 continue
             cur = (r.currency or "CHF").strip().upper()
             conv = convert_with_eur_rates(rates, float(r.amount), cur, ref_currency)
-            groups[(r.category or "Sonstiges", r.periodicity or "monthly")].append(conv)
+            cat = r.category or "Sonstiges"
+            if r.periodicity not in PERIODICITY_MONTHLY_FACTOR:
+                unknown_rhythm.add(cat)
+                continue
+            groups[(cat, r.periodicity)].append(conv)
 
         monthly_by_cat: Dict[str, float] = defaultdict(float)
         for (cat, per), amounts in groups.items():
+            if cat in unknown_rhythm:
+                continue
             avg_amt = sum(amounts) / len(amounts)
-            factor = PERIODICITY_MONTHLY_FACTOR.get(per, 1.0)
-            monthly_by_cat[cat] += avg_amt * factor
+            monthly_by_cat[cat] += avg_amt * PERIODICITY_MONTHLY_FACTOR[per]
 
         return dict(monthly_by_cat)
 
