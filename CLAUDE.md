@@ -158,6 +158,9 @@ services/
   month_budget.py     # Budget (wizard) vs. spending (bookings) per supercategory. One
                       #   calculation for the dashboard month view (/budget/month) and
                       #   the budget warnings. "Available" excludes FIXED_COSTS.
+  budget_suggestion.py # Monthly budgets proposed from bookings (average of up to 12 full
+                      #   months). Applying scales the existing budget rows; new rows must
+                      #   reuse the batch `created_at` (the UI shows only the newest batch).
   demo_data.py        # Anonymous sample household (fixed seed → reproducible)
 ```
 

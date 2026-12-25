@@ -58,6 +58,25 @@
     "loadError": "Die Monatsansicht konnte nicht geladen werden.",
     "perDay_other": "{{amount}} pro Tag, noch {{count}} Tage"
   },
+  "suggest": {
+    "open": "Budget aus echten Ausgaben vorschlagen",
+    "openShort": "Budget vorschlagen",
+    "title": "Budget aus echten Ausgaben",
+    "close": "Schliessen",
+    "basis_one": "Durchschnitt pro Monat, aus {{count}} Monat mit Buchungen",
+    "basis_other": "Durchschnitt pro Monat, aus {{count}} Monaten mit Buchungen ({{from}} bis {{to}})",
+    "average": "Schnitt {{amount}}",
+    "current": "Budget bisher {{amount}}",
+    "noCurrent": "noch kein Budget",
+    "uneven": "In einem typischen Monat {{amount}}, einzelne Monate sind teurer",
+    "amountLabel": "Neues Monatsbudget für {{category}} in CHF",
+    "fixedHint": "Erfasste Fixkosten sind nicht angewählt. Meist kennst du sie genauer als der Durchschnitt.",
+    "tooFew": "Für einen Vorschlag braucht es Buchungen aus mindestens {{needed}} vollen Monaten, vorhanden sind {{have}}.",
+    "loadError": "Der Vorschlag konnte nicht geladen werden.",
+    "applyHint": "Ersetzt das bisherige Monatsbudget der angewählten Kategorien. Schliesst du die Empirischen Angaben später neu ab, gelten wieder deren Beträge.",
+    "apply_one": "{{count}} Budget übernehmen",
+    "apply_other": "{{count}} Budgets übernehmen"
+  },
   "dashboard": {
     "topExpenseCategories": "Top Ausgaben-Kategorien",
     "netWorth": "Gesamtvermögen",

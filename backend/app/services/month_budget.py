@@ -41,27 +41,31 @@ UPCOMING_DAYS = 31
 UPCOMING_LIMIT = 5
 
 
-async def planned_by_super(
-    db: AsyncSession, user_id: int, taxonomy: List[dict], ref: str, rates: dict
-) -> dict[str, float]:
-    """Monatsbudget je Oberkategorie-ID in `ref` (Budgets sind in CHF gespeichert)."""
+async def current_budgets(db: AsyncSession, user_id: int) -> List[Budget]:
+    """Geltende Monatsbudgets: je Wizard-Bezeichnung zählt nur der neueste Eintrag."""
     budgets = (await db.execute(
         select(Budget)
         .where(Budget.user_id == user_id, Budget.notes.isnot(None))
         .order_by(Budget.created_at.desc(), Budget.id.desc())
     )).scalars().all()
 
-    # Je Wizard-Bezeichnung zählt nur der neueste Eintrag
-    by_label: dict[str, float] = {}
+    by_label: dict[str, Budget] = {}
     for b in budgets:
         label = (b.notes or "").strip()
         if label and label.lower() not in _NON_CASH_LABELS:
-            by_label.setdefault(label, abs(b.amount))
+            by_label.setdefault(label, b)
+    return list(by_label.values())
 
+
+async def planned_by_super(
+    db: AsyncSession, user_id: int, taxonomy: List[dict], ref: str, rates: dict
+) -> dict[str, float]:
+    """Monatsbudget je Oberkategorie-ID in `ref` (Budgets sind in CHF gespeichert)."""
     planned: dict[str, float] = {}
-    for label, amount in by_label.items():
-        sc_id = resolve_super_category_row(taxonomy, label, is_wizard=True)["id"]
-        planned[sc_id] = planned.get(sc_id, 0) + convert_with_eur_rates(rates, amount, "CHF", ref)
+    for b in await current_budgets(db, user_id):
+        sc_id = resolve_super_category_row(taxonomy, b.notes.strip(), is_wizard=True)["id"]
+        amount = convert_with_eur_rates(rates, abs(b.amount), "CHF", ref)
+        planned[sc_id] = planned.get(sc_id, 0) + amount
     return planned
 
 

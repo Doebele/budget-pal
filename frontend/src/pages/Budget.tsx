@@ -35,6 +35,7 @@ import WizardBudgetSidebar from "@/components/WizardBudgetSidebar";
 import TransactionSidebarEditor from "@/components/TransactionSidebarEditor";
 import SuperCategoryBar from "@/components/budget/SuperCategoryBar";
 import BudgetFilterPanel from "@/components/budget/BudgetFilterPanel";
+import BudgetSuggestionSidebar from "@/components/budget/BudgetSuggestionSidebar";
 import CategoryDrillDown from "@/components/budget/CategoryDrillDown";
 import ExpenseDetailPanel from "@/components/budget/ExpenseDetailPanel";
 import type { SubItem } from "@/components/budget/SuperCategoryBar";
@@ -149,6 +150,7 @@ export default function Budget() {
   const [showPeer, setShowPeer] = useState(false);
   const [drillDown, setDrillDown] = useState<SuperRow | null>(null);
   const [showWizardEditor, setShowWizardEditor] = useState(false);
+  const [showSuggestion, setShowSuggestion] = useState(false);
   const [wizardEditorScId, setWizardEditorScId] = useState<string | undefined>();
   const [showTxnEditor, setShowTxnEditor] = useState(false);
   const [txnEditorRows, setTxnEditorRows] = useState<DrillDownTransaction[]>([]);
@@ -637,13 +639,18 @@ export default function Budget() {
             {t("pages:budget.filter")}
             {activeFilters.length > 0 && ` (${activeFilters.length})`}
           </button>
-          {capabilities?.wizard_available && (
+          {/* Erst wenn die Budgets geladen sind, sonst springt die Beschriftung */}
+          {wizardBudgets && (
             <button
               type="button"
-              onClick={() => { setWizardEditorScId(undefined); setShowWizardEditor(true); }}
-              className="btn-secondary text-sm flex items-center gap-1"
+              onClick={() => {
+                if (wizardPlanned.size === 0) { setShowSuggestion(true); return; }
+                setWizardEditorScId(undefined);
+                setShowWizardEditor(true);
+              }}
+              className="btn-secondary text-sm flex items-center justify-center gap-1"
             >
-              {t("pages:budget.editBudgets")}
+              {wizardPlanned.size === 0 ? t("pages:suggest.openShort") : t("pages:budget.editBudgets")}
             </button>
           )}
         </div>
@@ -1260,8 +1267,10 @@ export default function Budget() {
           months={months}
           initialScId={wizardEditorScId}
           onClose={() => setShowWizardEditor(false)}
+          onSuggest={() => { setShowWizardEditor(false); setShowSuggestion(true); }}
         />
       )}
+      {showSuggestion && <BudgetSuggestionSidebar onClose={() => setShowSuggestion(false)} />}
 
       {/* ── Transaction sidebar editor ───────────── */}
       {showTxnEditor && (
