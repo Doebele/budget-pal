@@ -1,6 +1,12 @@
 {
   "nav": {
-    "workspace": "Workspace",
+    "groupUnderstand": "Understand",
+    "groupRecord": "Record",
+    "groupPlan": "Plan",
+    "groupForecast": "Look ahead",
+    "tabOverview": "Overview",
+    "tabBookings": "Bookings",
+    "tabBudget": "Budget",
     "dashboard": "Dashboard",
     "finanzplan": "Financial Plan",
     "budget": "Budget Analysis",

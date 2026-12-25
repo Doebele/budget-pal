@@ -1,8 +1,9 @@
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import { transactionsApi, accountsApi } from "@/lib/api";
 import { DeletedTransactionsView, type DeletedTransactionRow } from "@/components/transactions/DeletedTransactionsView";
-import { WarningTriangle, Xmark } from "@/lib/icons";
+import { NavArrowLeft, WarningTriangle, Xmark } from "@/lib/icons";
 import {
   RECURRENCE_FILTER_OPTIONS,
   recurrenceFilterToApiParams,
@@ -91,7 +92,14 @@ export default function ArchivedTransactions() {
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <h1 className="text-xl font-light text-text-primary">Archiv</h1>
+          <Link
+            to="/transactions"
+            className="inline-flex items-center gap-1 text-accent text-sm hover:underline mb-1"
+          >
+            <NavArrowLeft className="w-4 h-4" />
+            {t("common:nav.transactions")}
+          </Link>
+          <h1 className="text-xl font-light text-text-primary">{t("common:nav.archive")}</h1>
           <p className="text-text-tertiary text-base mt-1">{t("pages:misc.r22")}</p>
         </div>
         <div className="flex flex-col sm:flex-row gap-4 sm:items-end">

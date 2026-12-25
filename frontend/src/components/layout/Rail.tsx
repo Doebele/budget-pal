@@ -21,7 +21,7 @@ import { useAuth } from "@/lib/auth";
 import { authApi } from "@/lib/api";
 import NotificationBell from "./NotificationBell";
 import PortalTooltip from "@/components/ui/PortalTooltip";
-import { NAV_ITEMS, SETTINGS_ITEM, isNavItemActive } from "./navItems";
+import { NAV_GROUPS, SETTINGS_ITEM, isNavItemActive } from "./navItems";
 import i18n from "@/i18n";
 import deFlagUrl from "round-flag-icons/flags/de.svg?url";
 import gbFlagUrl from "round-flag-icons/flags/gb.svg?url";
@@ -200,23 +200,27 @@ export default function Rail() {
 
       {/* ── Navigation ── */}
       <div className="rail-body">
-        <RailSection label={t("nav.workspace")} open={railOpen} />
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          return (
-            <div key={item.path}>
-              <NavLink to={item.path} style={{ textDecoration: "none", display: "block", position: "relative" }}>
+        {NAV_GROUPS.map((group, i) => (
+          <div key={group.labelKey} role="group" aria-label={t(group.labelKey)}>
+            {i > 0 && !railOpen && <div className="rail-divider" />}
+            <RailSection label={t(group.labelKey)} open={railOpen} />
+            {group.items.map((item) => (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                style={{ textDecoration: "none", display: "block", position: "relative" }}
+              >
                 <RailBtn
-                  icon={<Icon width={15} height={15} />}
+                  icon={<item.icon width={15} height={15} />}
                   label={t(item.labelKey)}
                   active={isNavItemActive(location.pathname, item.path)}
                   open={railOpen}
                 />
               </NavLink>
-              {item.dividerAfter && <div className="rail-divider" />}
-            </div>
-          );
-        })}
+            ))}
+          </div>
+        ))}
+        <div className="rail-divider" />
         <NavLink to={SETTINGS_ITEM.path} style={{ textDecoration: "none", display: "block", position: "relative" }}>
           <RailBtn
             icon={<SETTINGS_ITEM.icon width={15} height={15} />}

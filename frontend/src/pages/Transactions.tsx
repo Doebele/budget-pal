@@ -13,7 +13,7 @@ import { useAuth } from "@/lib/auth";
 import { useTaxonomy, useTaxonomySuperCategories } from "@/lib/categories";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
-import { Building, Check, DataTransferBoth, Download, Eye, EyeClosed, MoreHoriz, GraphUp, NavArrowDown, PercentageCircle, Repeat, Scissor, Search, Trash, Upload, ViewGrid, Wallet, Xmark } from "@/lib/icons";
+import { Archive, Building, Check, DataTransferBoth, Download, Eye, EyeClosed, MoreHoriz, GraphUp, NavArrowDown, PercentageCircle, Repeat, Scissor, Search, Trash, Upload, ViewGrid, Wallet, Xmark } from "@/lib/icons";
 import GranularityNavigator from "@/components/GranularityNavigator";
 import { computeDateRange, TimeGranularity } from "@/lib/granularity";
 import { Link, useSearchParams } from "react-router-dom";
@@ -319,6 +319,14 @@ export default function Transactions() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <Link
+            to="/transactions/archived"
+            className="btn-secondary flex items-center gap-2"
+            aria-label={t("common:nav.archive")}
+          >
+            <Archive className="w-4 h-4" />
+            <span className="hidden sm:inline">{t("common:nav.archive")}</span>
+          </Link>
           <button
             onClick={handleExportCsv}
             className="btn-secondary flex items-center gap-2"
