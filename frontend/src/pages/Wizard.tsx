@@ -2351,7 +2351,7 @@ export default function Wizard() {
       style={{ "--wiz-head": `${chrome.head}px`, "--wiz-nav": `${chrome.nav}px` } as React.CSSProperties}
     >
       {/* ── Top bar ────────────────────────────── */}
-      <header ref={headRef} className="sticky top-0 z-10 bg-bg/95 backdrop-blur border-b border-border/50 pl-4 pr-16 md:pr-4 py-3">
+      <header ref={headRef} className="sticky top-0 z-10 bg-bg/95 backdrop-blur border-b border-border/50 px-4 py-3">
         <div className="max-w-2xl mx-auto">
           <div className="flex items-center gap-3 mb-3">
             <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-accent/40 to-accent/15 flex items-center justify-center">

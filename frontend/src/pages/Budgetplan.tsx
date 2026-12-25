@@ -2189,7 +2189,7 @@ export default function Budgetplan() {
                                 editorTplSource === src && "active"
                               )}
                             >
-                              {src === "historical" ? "Historisch" : "Empirisch"}
+                              {t(src === "historical" ? "common:sources.actualShort" : "common:sources.empiricalShort")}
                             </button>
                           ))}
                         </div>
@@ -2539,7 +2539,7 @@ export default function Budgetplan() {
                         prefillSource === src && "active"
                       )}
                     >
-                      {src === "historical" ? "Historische Transaktionen" : "Empirische Angaben"}
+                      {t(src === "historical" ? "common:sources.actual" : "common:sources.empirical")}
                     </button>
                   ))}
                 </div>

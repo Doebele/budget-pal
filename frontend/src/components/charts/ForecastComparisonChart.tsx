@@ -99,7 +99,7 @@ const LINE_LABELS: Record<keyof LineVisibility, string> = {
   forecast:    "Prognose",
   confidence:  "90%-Band",
   peer:        "Peer-Ø",
-  empirical:   "Empirisch",
+  empirical:   "Geschätzt",
   breakdown:   "Einnahmen/Ausgaben",
   budgetPlan:  "Budgetplan",
 };
@@ -179,7 +179,7 @@ function CustomTooltip({ active, payload, label, peerNet, empiricalNet }: any) {
             <div className="flex justify-between gap-4">
               <span style={{ color: COLORS.empirical }} className="flex items-center gap-1">
                 <span className="w-2 h-2 rounded-full inline-block" style={{ background: COLORS.empirical }} />
-                Empirisch
+                Geschätzt
               </span>
               <span className="text-text-primary font-mono">{formatCHF(empiricalNet)}</span>
             </div>
@@ -381,7 +381,7 @@ export default function ForecastComparisonChart({
               strokeDasharray="6 3"
               strokeWidth={1.5}
               label={{
-                value: `Empirisch ${formatCHF(empiricalNetMonthly)}`,
+                value: `Geschätzt ${formatCHF(empiricalNetMonthly)}`,
                 position: "insideTopRight",
                 fill: COLORS.empirical,
                 fontSize: fs["2xs"],

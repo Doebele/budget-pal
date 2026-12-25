@@ -315,7 +315,7 @@ export default function Transactions() {
         <div>
           <h1 className="text-xl font-light text-text-primary">{t("pages:transactions.title")}</h1>
           <p className="text-text-tertiary text-base mt-1">
-            {range.label} · {t("pages:ui.entriesCount", { count: txnPages?.totalCount ?? 0 })}
+            {t("common:sources.actualShort")} · {range.label} · {t("pages:ui.entriesCount", { count: txnPages?.totalCount ?? 0 })}
           </p>
         </div>
         <div className="flex items-center gap-2">

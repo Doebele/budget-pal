@@ -78,6 +78,7 @@ function RailTooltip({
 function RailBtn({
   icon,
   label,
+  hint,
   active,
   onClick,
   open,
@@ -85,6 +86,7 @@ function RailBtn({
 }: {
   icon: React.ReactNode;
   label: string;
+  hint?: string;
   active?: boolean;
   onClick?: () => void;
   open: boolean;
@@ -93,6 +95,8 @@ function RailBtn({
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const [tooltipVisible, setTooltipVisible] = useState(false);
+
+  const fullLabel = hint ? `${label} (${hint})` : label;
 
   const handleMouseEnter = () => {
     if (!open) {
@@ -113,7 +117,7 @@ function RailBtn({
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
         style={{ justifyContent: open ? "flex-start" : "center" }}
-        title={open ? undefined : label}
+        title={open ? undefined : fullLabel}
       >
         <span className="rail-icon">{icon}</span>
         {open && (
@@ -122,11 +126,12 @@ function RailBtn({
             style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
           >
             {label}
+            {hint && <span className="rail-hint">{hint}</span>}
           </span>
         )}
         {open && badge != null && <span className="rail-badge">{badge}</span>}
       </button>
-      {!open && <RailTooltip label={label} visible={tooltipVisible} anchorRef={btnRef} />}
+      {!open && <RailTooltip label={fullLabel} visible={tooltipVisible} anchorRef={btnRef} />}
     </div>
   );
 }
@@ -213,6 +218,7 @@ export default function Rail() {
                 <RailBtn
                   icon={<item.icon width={15} height={15} />}
                   label={t(item.labelKey)}
+                  hint={item.hintKey && t(item.hintKey)}
                   active={isNavItemActive(location.pathname, item.path)}
                   open={railOpen}
                 />

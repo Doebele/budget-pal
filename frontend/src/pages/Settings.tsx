@@ -898,7 +898,7 @@ export default function Settings() {
                       <div>
                         <div className="flex items-center justify-between mb-1">
                           <p className="text-text-tertiary font-semibold text-xs">
-                            Empirische Labels (Wizard)
+                            {t("common:sources.empirical")}
                           </p>
                           <button
                             type="button"

@@ -147,7 +147,7 @@ export default function WizardBudgetSidebar({ periodLabel, months, initialScId, 
         <div className="shrink-0 px-5 py-4 border-b border-border bg-bg-surface2/90 backdrop-blur-sm">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-text-primary font-semibold text-lg">Empirische Budgets bearbeiten</h2>
+              <h2 className="text-text-primary font-semibold text-lg">Budgets bearbeiten (geschätzt)</h2>
               <p className="text-text-tertiary text-sm mt-1">
                 {periodLabel} · {visibleBudgets.length} von {latestBatch.length} Positionen
               </p>

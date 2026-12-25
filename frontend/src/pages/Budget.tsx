@@ -835,11 +835,11 @@ export default function Budget() {
             <div className="flex items-center gap-4 mt-2 text-sm text-text-tertiary">
               <span className="flex items-center gap-1">
                 <span className="w-3 h-1.5 rounded-full bg-accent/60 inline-block" />
-                Ist (Historisch)
+                {t("common:sources.actualBar")}
               </span>
               <span className="flex items-center gap-1">
                 <span className="w-3 h-1.5 rounded-full bg-white/20 inline-block" />
-                Soll (Empirisch)
+                {t("common:sources.plannedBar")}
               </span>
             </div>
           )}

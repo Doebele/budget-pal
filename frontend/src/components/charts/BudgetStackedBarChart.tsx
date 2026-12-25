@@ -950,7 +950,7 @@ export default function BudgetStackedBarChart({
             : "text-text-secondary hover:text-text-primary"
         }`}
       >
-        Historisch (Ist)
+        {t("common:sources.actualBar")}
       </button>
       <button
         type="button"
@@ -961,7 +961,7 @@ export default function BudgetStackedBarChart({
             : "text-text-secondary hover:text-text-primary"
         }`}
       >
-        Prognose (Empirisch)
+        {t("common:sources.forecast")}
       </button>
       {hasBudgetPlan && (
         <button
