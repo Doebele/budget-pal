@@ -66,6 +66,7 @@ export const EditPencil = withSize(Iconoir.EditPencil, "EditPencil");
 export const Eye = withSize(Iconoir.Eye, "Eye");
 export const MoreHoriz = withSize(Iconoir.MoreHoriz, "MoreHoriz");
 export const EyeClosed = withSize(Iconoir.EyeClosed, "EyeClosed");
+export const Filter = withSize(Iconoir.Filter, "Filter");
 export const Flask = withSize(Iconoir.Flask, "Flask");
 export const FloppyDisk = withSize(Iconoir.FloppyDisk, "FloppyDisk");
 export const GitMerge = withSize(Iconoir.GitMerge, "GitMerge");

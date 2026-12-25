@@ -8,7 +8,8 @@
  *
  * Layout:
  *   1. Header + GranularityNavigator
- *   2. Frequency-filter chips (affects drill-down display)
+ *   2. Filter panel behind the «Filter» button (rhythm, transfers, categories);
+ *      active filters stay visible as one line while it is closed
  *   3. 3 KPI cards (Netto, Ausgaben Ist/Soll, Ausschöpfung %)
  *   4. SuperCategory bars (Ist = stats, Soll = wizard × months)
  *   5. Peer-comparison section (collapsed by default)
@@ -17,7 +18,7 @@ import { useState, useMemo, useCallback, lazy, Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { clsx } from "clsx";
-import { Component, DashboardSpeed, DataTransferBoth, Eye, EyeClosed, GraphDown, GraphUp, LightBulb, NavArrowDown, NavArrowUp, Position, Reports, TableRows, Wallet } from "@/lib/icons";
+import { Component, DashboardSpeed, DataTransferBoth, Filter, GraphDown, GraphUp, LightBulb, NavArrowDown, NavArrowUp, Position, Reports, TableRows, Wallet } from "@/lib/icons";
 
 const CategoryGaugeChart = lazy(
   () => import("@/components/charts/CategoryGaugeChart"),
@@ -33,6 +34,7 @@ import GranularityNavigator from "@/components/GranularityNavigator";
 import WizardBudgetSidebar from "@/components/WizardBudgetSidebar";
 import TransactionSidebarEditor from "@/components/TransactionSidebarEditor";
 import SuperCategoryBar from "@/components/budget/SuperCategoryBar";
+import BudgetFilterPanel from "@/components/budget/BudgetFilterPanel";
 import CategoryDrillDown from "@/components/budget/CategoryDrillDown";
 import ExpenseDetailPanel from "@/components/budget/ExpenseDetailPanel";
 import type { SubItem } from "@/components/budget/SuperCategoryBar";
@@ -143,6 +145,7 @@ export default function Budget() {
   const [selectedFreqs, setSelectedFreqs] = useState<Set<string>>(
     () => new Set(["monthly", "quarterly", "halfyearly", "yearly", "weekly", "einmalig"]),
   );
+  const [showFilters, setShowFilters] = useState(false);
   const [showPeer, setShowPeer] = useState(false);
   const [drillDown, setDrillDown] = useState<SuperRow | null>(null);
   const [showWizardEditor, setShowWizardEditor] = useState(false);
@@ -189,6 +192,16 @@ export default function Budget() {
       try { localStorage.setItem("budgetpal_budget_hidden_cats", JSON.stringify([...next])); } catch {}
       return next;
     });
+  }
+
+  function resetFilters() {
+    setSelectedFreqs(new Set(FREQ_OPTIONS.map(({ key }) => key)));
+    setExcludeTransfers(false);
+    setHiddenScIds(new Set());
+    try {
+      localStorage.removeItem("budgetpal_budget_excl_transfers");
+      localStorage.removeItem("budgetpal_budget_hidden_cats");
+    } catch {}
   }
 
   function handleSetView(v: "bar" | "gauge" | "stacked" | "compare") {
@@ -549,7 +562,7 @@ export default function Budget() {
   // Visible (non-hidden) rows for each view
   const visibleMainRows = mainRows.filter((r) => !hiddenScIds.has(r.sc.id));
 
-  // ── DashboardSpeed rows: all mainRows + peer values ────────────────────
+  // ── Gauge rows: all mainRows + peer values ────────────────────
   const gaugeRows = useMemo(
     () =>
       mainRows.map((r) => ({
@@ -573,6 +586,25 @@ export default function Budget() {
   const openDrillDown  = useCallback((row: SuperRow) => setDrillDown(row), []);
   const closeDrillDown = useCallback(() => setDrillDown(null), []);
 
+  // Was gerade gefiltert ist — bleibt auch bei geschlossenem Filter sichtbar,
+  // sonst wirken die Zahlen unerklaerlich zu tief.
+  const filterCategories = superCategories.filter((sc) => sc.id !== "sparen");
+  const hiddenLabels = filterCategories.filter((sc) => hiddenScIds.has(sc.id)).map((sc) => sc.label);
+  const activeFilters: string[] = [];
+  if (!ALL_FREQS_SELECTED) {
+    const names = (on: boolean) =>
+      FREQ_OPTIONS.filter(({ key }) => selectedFreqs.has(key) === on).map(({ label }) => t(label));
+    const on = names(true), off = names(false);
+    // Die kürzere Liste nennen: «ohne Einmalig» statt fünf gewählte aufzählen
+    activeFilters.push(
+      !on.length ? t("pages:budget.filterNoRhythm")
+        : on.length <= off.length ? t("pages:budget.filterOnly", { list: on.join(", ") })
+        : t("pages:budget.filterHidden", { list: off.join(", ") }),
+    );
+  }
+  if (excludeTransfers) activeFilters.push(t("pages:budget.transfersHidden"));
+  if (hiddenLabels.length) activeFilters.push(t("pages:budget.filterHidden", { list: hiddenLabels.join(", ") }));
+
   const hasSomeData = superRows.some((r) => r.actual > 0 || r.planned > 0) || (sonstigesRow != null && (sonstigesRow.actual > 0 || sonstigesRow.planned > 0));
 
   // ── Render ────────────────────────────────────────────────────
@@ -591,6 +623,20 @@ export default function Budget() {
             anchor={anchor}
             onChange={(g, a) => { setGranularity(g); setAnchor(a); }}
           />
+          <button
+            type="button"
+            onClick={() => setShowFilters((v) => !v)}
+            aria-expanded={showFilters}
+            aria-controls="budget-filter"
+            className={clsx(
+              "btn-secondary text-sm flex items-center justify-center gap-1",
+              activeFilters.length > 0 && "!border-accent/40 !text-accent",
+            )}
+          >
+            <Filter className="w-3.5 h-3.5" />
+            {t("pages:budget.filter")}
+            {activeFilters.length > 0 && ` (${activeFilters.length})`}
+          </button>
           {capabilities?.wizard_available && (
             <button
               type="button"
@@ -603,53 +649,28 @@ export default function Budget() {
         </div>
       </div>
 
-      {/* ── Frequency filter chips ──────────────── */}
-      <div className="flex flex-wrap gap-2 items-center">
-        {FREQ_OPTIONS.map(({ key, label }) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => toggleFreq(key)}
-            className={clsx(
-              "px-3 py-1 rounded-lg text-sm border transition-colors",
-              selectedFreqs.has(key)
-                ? "bg-accent/15 border-accent/40 text-accent"
-                : "bg-bg-surface2 border-border text-text-tertiary hover:text-text-primary",
-            )}
-          >
-            {t(label)}
+      {/* ── Filter ──────────────────────────────── */}
+      {showFilters && (
+        <BudgetFilterPanel
+          id="budget-filter"
+          frequencies={FREQ_OPTIONS}
+          selectedFreqs={selectedFreqs}
+          onToggleFreq={toggleFreq}
+          excludeTransfers={excludeTransfers}
+          onToggleTransfers={toggleExcludeTransfers}
+          categories={filterCategories}
+          hiddenCategoryIds={hiddenScIds}
+          onToggleCategory={toggleHideCategory}
+        />
+      )}
+      {activeFilters.length > 0 && (
+        <p className="text-sm text-text-secondary">
+          {t("pages:budget.filterActive")} {activeFilters.join(" · ")}{" "}
+          <button type="button" onClick={resetFilters} className="text-accent hover:underline ml-1">
+            {t("pages:budget.filterReset")}
           </button>
-        ))}
-
-        {/* Separator */}
-        <span className="text-border mx-1">|</span>
-
-        {/* Exclude-transfers toggle */}
-        <button
-          type="button"
-          title={t("pages:misc.r23")}
-          onClick={toggleExcludeTransfers}
-          className={clsx(
-            "px-3 py-1 rounded-lg text-sm border transition-colors",
-            excludeTransfers
-              ? "msg-warning"
-              : "bg-bg-surface2 border-border text-text-tertiary hover:text-text-primary",
-          )}
-        >
-          {excludeTransfers ? t("pages:budget.transfersHidden") : t("pages:budget.includeTransfers")}
-        </button>
-
-        {!ALL_FREQS_SELECTED ? (
-          <span className="txt-warning text-sm self-center ml-1 flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block" />
-            {t("pages:ui.alle_werte_gefiltert_nach_wiederkehrend")}
-          </span>
-        ) : (
-          <span className="text-text-disabled text-sm self-center ml-1">
-            {t("pages:budget.appliesToAll")}
-          </span>
-        )}
-      </div>
+        </p>
+      )}
 
       {/* ── KPI strip ──────────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -772,7 +793,7 @@ export default function Budget() {
                 <span className="hidden sm:inline">{sortOrder === "amount" ? t("table.amount") : t("pages:budget.sortDefault")}</span>
               </button>
 
-              {/* View toggle: Balken / DashboardSpeed / Stacked */}
+              {/* View toggle: Balken / Tacho / Stacked */}
               <div className="flex items-center rounded-lg border border-border overflow-hidden">
                 <button
                   type="button"
@@ -789,7 +810,7 @@ export default function Budget() {
                 </button>
                 <button
                   type="button"
-                  title="DashboardSpeed-Ansicht"
+                  title={t("pages:budget.gaugeView")}
                   onClick={() => handleSetView("gauge")}
                   className={clsx(
                     "px-2 py-1 border-l border-border transition-colors",
@@ -845,46 +866,6 @@ export default function Budget() {
           )}
         </div>
 
-        {/* Category visibility filter chips */}
-        <div className="flex flex-wrap gap-1 px-4 py-2 border-b border-border/40 bg-bg-surface/30">
-          {superCategories.filter((sc) => sc.id !== "sparen").map((sc) => {
-            const isHidden = hiddenScIds.has(sc.id);
-            return (
-              <button
-                key={sc.id}
-                type="button"
-                title={isHidden ? `${sc.label} einblenden` : `${sc.label} ausblenden`}
-                onClick={() => toggleHideCategory(sc.id)}
-                className={clsx(
-                  "flex items-center gap-1 px-2 py-1 rounded-lg border text-sm transition-all",
-                  isHidden
-                    ? "border-border bg-bg-surface2 text-text-disabled opacity-50"
-                    : "border-border/60 bg-bg-elevated text-text-secondary",
-                )}
-                style={!isHidden ? { borderColor: sc.color + "50", backgroundColor: sc.color + "12" } : undefined}
-              >
-                {isHidden
-                  ? <EyeClosed className="w-3 h-3 shrink-0" />
-                  : <sc.icon className="w-3 h-3 shrink-0" style={{ color: sc.color }} />}
-                <span className="hidden sm:inline truncate max-w-[80px]">{sc.label}</span>
-              </button>
-            );
-          })}
-          {hiddenScIds.size > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                setHiddenScIds(new Set());
-                try { localStorage.removeItem("budgetpal_budget_hidden_cats"); } catch {}
-              }}
-              className="flex items-center gap-1 px-2 py-1 rounded-lg border border-border/40 text-sm text-text-tertiary hover:text-text-secondary transition-colors"
-            >
-              <Eye className="w-3 h-3" />
-              <span className="hidden sm:inline">{t("pages:budget.showAll")}</span>
-            </button>
-          )}
-        </div>
-
         {/* Ohne Daten gar keine Ansicht rendern — vorher stand die Meldung
             "Keine Daten" ueber einem leeren Diagramm. */}
         {!hasSomeData && (
@@ -901,12 +882,12 @@ export default function Budget() {
           />
         )}
 
-        {/* ── DashboardSpeed view ── */}
+        {/* ── Gauge view ── */}
         {view === "gauge" && hasSomeData && (
           <Suspense
             fallback={
               <div className="py-10 flex items-center justify-center text-text-tertiary text-base">
-                Lade DashboardSpeed…
+                {t("pages:budget.gaugeLoading")}
               </div>
             }
           >
