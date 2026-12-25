@@ -74,3 +74,18 @@ def test_quarterly_bill_is_seasonal_not_monthly():
     assert prof["mean"] == pytest.approx(-300)
     assert prof["seasonal_indices"]["1"] == pytest.approx(3.0)
     assert prof["seasonal_indices"]["2"] == pytest.approx(0.0)
+
+
+@pytest.mark.parametrize("periodicity", [None, "yearly"])
+async def test_yearly_bonus_counts_once(db_session, test_user, test_account, periodicity):
+    """Wiederkehrend ohne Rhythmus galt als monatlich: der Bonus zählte zwölffach."""
+    for n in range(1, 13):
+        db_session.add(Transaction(account_id=test_account.id, date=_months_ago(n),
+                                   description="Lohn", amount=5000, category="Gehalt"))
+    db_session.add(Transaction(account_id=test_account.id, date=_months_ago(4), description="Bonus",
+                               amount=4000, category="Bonus", is_recurring=True, periodicity=periodicity))
+    await db_session.flush()
+    out = await pe.prediction_engine.generate_forecast(db_session, test_user.id, horizon_months=12)
+    bonus = [f["category_breakdown"]["Bonus"]["predicted"] for f in out["forecast"]]
+    assert sum(bonus) == pytest.approx(4000, rel=0.05)
+    assert sum(b > 1 for b in bonus) == 1

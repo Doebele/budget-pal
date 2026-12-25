@@ -5,14 +5,15 @@
  *   1. Übersicht   — ForecastComparisonChart (historical + predicted overlay)
  *   2. Monatlich   — ForecastCard grid (month-by-month)
  *   3. Kategorien  — Category-level breakdown table
- *   4. Ruhestand   — RetirementPlanner component
+ *   4. Was wäre wenn — WhatIfPanel: zwei Varianten neben der Prognose
+ *   5. Ruhestand   — RetirementPlanner component
  *
  * Zeithorizonte: 3M | 6M | 12M | 2J | 5J | Bis Rente
  */
 import { clsx } from "clsx";
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Bank, Brain, Calendar, FloppyDisk, InfoCircle, NavArrowDown, Refresh, Reports, Table } from "@/lib/icons";
+import { Bank, Brain, Calendar, FloppyDisk, InfoCircle, NavArrowDown, Refresh, Reports, Shuffle, Table } from "@/lib/icons";
 
 import { api, accountsApi, transactionsApi, recurringPlanApi, categoriesApi, forecastingApi } from "@/lib/api";
 import { formatAmount } from "@/lib/theme";
@@ -29,6 +30,8 @@ import BudgetStackedBarChart, {
 import { useTaxonomySuperCategories, resolveSuperCategoryFromList } from "@/lib/categories";
 import { applicableMonths, monthlyAmount } from "@/lib/planSchedule";
 import ForecastCard from "@/components/ForecastCard";
+import WhatIfPanel from "@/components/WhatIfPanel";
+import { NO_VARIANTS, type WhatIfVariants } from "@/lib/whatIf";
 import RetirementPlanner from "@/components/RetirementPlanner";
 import { useAuth } from "@/lib/auth";
 import { useTranslation } from "react-i18next";
@@ -76,6 +79,7 @@ interface SavedScenario {
     horizon_months?: number;
     basis?: Basis;
     peer_profile?: PeerProfile | null;
+    what_if?: WhatIfVariants | null;
   };
 }
 
@@ -106,6 +110,7 @@ const TABS = [
   { key: "overview", label: "pages:ui.uebersicht", icon: Reports },
   { key: "monthly", label: "pages:ui.monatlich", icon: Calendar },
   { key: "categories", label: "pages:ui.kategorien", icon: Table },
+  { key: "whatif", label: "pages:whatIf.tab", icon: Shuffle },
   { key: "retirement", label: "pages:ui.ruhestand", icon: Bank },
 ] as const;
 
@@ -183,6 +188,11 @@ export default function Forecast() {
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
   const [scenarioName, setScenarioName] = useState("");
   const [basis, setBasis] = useState<Basis>("actual");
+  // Je Basis eigene Varianten: die Kategorien der beiden Sichten sind verschieden
+  const [whatIf, setWhatIf] = useState<Record<Basis, WhatIfVariants>>({
+    actual: NO_VARIANTS,
+    empirical: NO_VARIANTS,
+  });
   const queryClient = useQueryClient();
 
   const [peerProfile, setPeerProfile] = useState<PeerProfile>({
@@ -420,7 +430,7 @@ export default function Forecast() {
 
   const saveMutation = useMutation({
     mutationFn: (name: string) =>
-      forecastingApi.generate({ ...forecastPayload, save_as: name }).then((r) => r.data),
+      forecastingApi.generate({ ...forecastPayload, save_as: name, what_if: whatIf[basis] }).then((r) => r.data),
     onSuccess: () => {
       setScenarioName("");
       queryClient.invalidateQueries({ queryKey: ["forecast-scenarios"] });
@@ -430,7 +440,10 @@ export default function Forecast() {
   function loadScenario(id: number) {
     const p = savedScenarios.find((sc) => sc.id === id)?.parameters;
     if (!p) return;
-    setBasis(p.basis ?? "actual");
+    const savedBasis = p.basis ?? "actual";
+    setBasis(savedBasis);
+    setWhatIf((prev) => ({ ...prev, [savedBasis]: p.what_if ?? NO_VARIANTS }));
+    if (p.what_if?.some((changes) => changes.length > 0)) setTab("whatif");
     const h = HORIZONS.find((x) => x.months === p.horizon_months);
     if (h) setHorizon(h.key);
     if (p.peer_profile) setPeerProfile(p.peer_profile);
@@ -484,7 +497,7 @@ export default function Forecast() {
             {t("pages:ui.ki_gestuetzte_vorhersage_historische_analyse")}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {savedScenarios.length > 0 && (
             <select
               aria-label={t("pages:ui.scenario")}
@@ -642,12 +655,12 @@ export default function Forecast() {
       </div>
 
       {/* ── Tabs ── */}
-      <div className="flex gap-1 border-b border-border">
+      <div className="flex gap-1 border-b border-border overflow-x-auto scrollbar-hide">
         {TABS.map(({ key, label, icon: Icon }) => (
           <button
             key={key}
             onClick={() => setTab(key)}
-            className={`flex items-center gap-2 px-4 py-2 text-base font-medium border-b-2 transition-colors -mb-px ${
+            className={`flex items-center gap-2 px-4 py-2 text-base font-medium whitespace-nowrap shrink-0 border-b-2 transition-colors -mb-px ${
               tab === key
                 ? "border-accent text-accent"
                 : "border-transparent text-text-secondary hover:text-text-primary"
@@ -881,6 +894,16 @@ export default function Forecast() {
             </p>
           )}
         </div>
+      )}
+
+      {/* ── Tab: Was wäre wenn ── */}
+      {!isRunning && tab === "whatif" && (
+        <WhatIfPanel
+          forecast={forecast?.forecast ?? []}
+          currency={forecastCcy}
+          variants={whatIf[basis]}
+          onChange={(next) => setWhatIf((prev) => ({ ...prev, [basis]: next }))}
+        />
       )}
 
       {/* ── Tab: Ruhestand ── */}

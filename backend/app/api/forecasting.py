@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Literal, Optional
+from typing import Annotated, Any, Dict, List, Literal, Optional, Tuple
 
 from app.core.database import get_db
 from app.core.security import get_current_user
@@ -44,6 +44,20 @@ class PeerProfileInput(BaseModel):
     income_level: str = "medium"
 
 
+class WhatIfChange(BaseModel):
+    """Eine Änderung in «Was wäre wenn». Gerechnet wird im Frontend
+    (`lib/whatIf.ts`); hier wird sie nur mit dem Szenario gespeichert."""
+
+    category: Optional[str] = Field(default=None, max_length=255)
+    label: str = Field(default="", max_length=100)
+    income: bool = False
+    mode: Literal["more", "less", "gone"]
+    amount: float = Field(ge=0, le=1_000_000, allow_inf_nan=False)
+
+
+WhatIfVariant = Annotated[List[WhatIfChange], Field(max_length=20)]
+
+
 class ForecastRequest(BaseModel):
     account_ids: Optional[List[int]] = None
     horizon_months: int = Field(default=12, ge=1, le=240)
@@ -56,6 +70,7 @@ class ForecastRequest(BaseModel):
     lookback_months: int = Field(default=24, ge=3, le=60)
     save_as: Optional[str] = None  # if set, save result under this name
     description: Optional[str] = None
+    what_if: Optional[Tuple[WhatIfVariant, WhatIfVariant]] = None  # Variante A und B
 
 
 class CategoryBreakdownItem(BaseModel):
@@ -157,6 +172,10 @@ async def generate_forecast(
                 "peer_profile": peer_dict,
                 "lookback_months": req.lookback_months,
                 "account_ids": req.account_ids,
+                "what_if": (
+                    [[c.model_dump() for c in v] for v in req.what_if]
+                    if req.what_if else None
+                ),
             },
             result_json={
                 "months": result["months"],
