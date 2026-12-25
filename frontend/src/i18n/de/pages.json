@@ -77,6 +77,14 @@
     "apply_one": "{{count}} Budget übernehmen",
     "apply_other": "{{count}} Budgets übernehmen"
   },
+  "goals": {
+    "source": "Stand",
+    "manual": "Von Hand eintragen",
+    "taken": "gehört zu «{{goal}}»",
+    "followHint": "Der Stand folgt dem Kontostand und ändert sich mit jedem Import.",
+    "asOf": "{{account}}, Stand {{date}}",
+    "saveFailed": "Das Ziel konnte nicht gespeichert werden."
+  },
   "whatIf": {
     "tab": "Was wäre wenn",
     "intro": "Stell bis zu zwei Varianten zusammen und vergleiche sie mit der heutigen Prognose. Deine Buchungen und Budgets bleiben unverändert.",

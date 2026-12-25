@@ -3,6 +3,7 @@
 from datetime import date, datetime, timezone
 from typing import List, Optional
 
+from app.api.goals import unlink_account
 from app.core.database import get_db
 from app.core.security import get_current_user
 from app.models.models import Account, AccountType, Transaction, User
@@ -132,6 +133,7 @@ async def delete_account(
     if not account:
         raise HTTPException(status_code=404, detail="Account not found.")
     account.is_active = False  # Soft delete
+    await unlink_account(account, db)
     # Die Buchungen gehen mit ins Archiv (wiederherstellbar) — sonst zählten
     # sie in allen Auswertungen weiter, obwohl das Konto weg ist
     await db.execute(

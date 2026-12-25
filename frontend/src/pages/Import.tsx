@@ -264,6 +264,9 @@ export default function Import() {
       setImportResult(data);
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
       queryClient.invalidateQueries({ queryKey: ["import-history"] });
+      // Der Import setzt den Kontostand, verknüpfte Sparziele folgen ihm
+      queryClient.invalidateQueries({ queryKey: ["accounts"] });
+      queryClient.invalidateQueries({ queryKey: ["goals"] });
     },
   });
 
@@ -277,6 +280,9 @@ export default function Import() {
       setImportToDelete(null);
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
       queryClient.invalidateQueries({ queryKey: ["import-history"] });
+      // Der Import setzt den Kontostand, verknüpfte Sparziele folgen ihm
+      queryClient.invalidateQueries({ queryKey: ["accounts"] });
+      queryClient.invalidateQueries({ queryKey: ["goals"] });
       alert(`Import gelöscht: ${data.deleted_transactions} Transaktionen wurden entfernt.`);
     },
     onError: (error) => {

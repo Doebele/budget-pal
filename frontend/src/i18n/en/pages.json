@@ -77,6 +77,14 @@
     "apply_one": "Apply {{count}} budget",
     "apply_other": "Apply {{count}} budgets"
   },
+  "goals": {
+    "source": "Current amount",
+    "manual": "Enter by hand",
+    "taken": "belongs to “{{goal}}”",
+    "followHint": "The amount follows the account balance and changes with every import.",
+    "asOf": "{{account}}, as of {{date}}",
+    "saveFailed": "The goal could not be saved."
+  },
   "whatIf": {
     "tab": "What if",
     "intro": "Build up to two variants and compare them with today's forecast. Your bookings and budgets stay unchanged.",

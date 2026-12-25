@@ -130,6 +130,9 @@ api/              # One router per domain, all mounted in main.py under /api/<na
   wizard.py       # /wizard — empirical profile (assumed/statistical, see glossary)
   currency.py     # /currency — live exchange rates (ECB, cached)
   goals.py        # /goals — financial goals
+                  #   A goal linked to an account reads its current amount from the
+                  #   account balance on every request (in CHF, never stored); one goal
+                  #   per account, none for debt goals.
   forecasting.py  # /forecasting — predictive budget scenarios
   backup.py       # /backup — JSON export/import of all data + settings (v1.1).
                   #   GET /export never contains API keys; POST /export-secrets does,
