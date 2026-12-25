@@ -16,10 +16,10 @@ from __future__ import annotations
 import json
 import logging
 from datetime import date, datetime
-from typing import List, Literal, Optional
+from typing import Annotated, Dict, List, Literal, Optional
 
-from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
 from sqlalchemy import and_, desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -43,6 +43,7 @@ from app.services.currency_service import (
     normalize_reference_currency,
     convert_with_eur_rates,
 )
+from app.services.budget_suggestion import apply_budgets, suggest_budgets
 from app.services.month_budget import month_overview
 from app.services.peer_group import peer_savings_rate
 from app.services.wizard_derive import (
@@ -300,6 +301,57 @@ async def budget_month(
     return await month_overview(
         current_user, db, year or today.year, month or today.month, today
     )
+
+
+# ── Budget suggestion from actual spending ───────────────────
+
+class SuggestedCategory(BaseModel):
+    id: str
+    label: str
+    fixed: bool
+    current: float       # geltendes Monatsbudget, 0 = keines
+    average: float
+    typical: float       # Median der Monate
+    suggested: float
+
+
+class BudgetSuggestionResponse(BaseModel):
+    """Alle Beträge pro Monat in CHF, wie die Budgets selbst."""
+
+    months: int
+    months_needed: int
+    period_start: Optional[date]
+    period_end: Optional[date]
+    categories: List[SuggestedCategory]
+
+
+class BudgetSuggestionApply(BaseModel):
+    amounts: Dict[str, Annotated[float, Field(gt=0, le=1_000_000, allow_inf_nan=False)]] = Field(
+        min_length=1
+    )
+
+
+@router.get("/suggestion", response_model=BudgetSuggestionResponse)
+async def budget_suggestion(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Vorschlag für die Monatsbudgets aus den letzten zwölf vollen Monaten."""
+    return await suggest_budgets(current_user, db, date.today())
+
+
+@router.post("/suggestion", status_code=204)
+async def apply_budget_suggestion(
+    payload: BudgetSuggestionApply,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Gewählte Beträge (Oberkategorie-ID → CHF pro Monat) als Budget übernehmen."""
+    try:
+        await apply_budgets(current_user, db, payload.amounts)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    await db.commit()
 
 
 # ── Main endpoint ─────────────────────────────────────────────

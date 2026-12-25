@@ -58,6 +58,25 @@
     "loadError": "The monthly view could not be loaded.",
     "perDay_other": "{{amount}} per day, {{count}} days left"
   },
+  "suggest": {
+    "open": "Suggest budget from actual spending",
+    "openShort": "Suggest budget",
+    "title": "Budget from actual spending",
+    "close": "Close",
+    "basis_one": "Monthly average, from {{count}} month with bookings",
+    "basis_other": "Monthly average, from {{count}} months with bookings ({{from}} to {{to}})",
+    "average": "Average {{amount}}",
+    "current": "Budget so far {{amount}}",
+    "noCurrent": "no budget yet",
+    "uneven": "{{amount}} in a typical month, some months cost more",
+    "amountLabel": "New monthly budget for {{category}} in CHF",
+    "fixedHint": "Fixed costs you entered are not selected. You usually know them better than the average does.",
+    "tooFew": "A suggestion needs bookings from at least {{needed}} full months; there are {{have}}.",
+    "loadError": "The suggestion could not be loaded.",
+    "applyHint": "Replaces the monthly budget of the selected categories. If you complete the Empirical Data again later, its amounts apply again.",
+    "apply_one": "Apply {{count}} budget",
+    "apply_other": "Apply {{count}} budgets"
+  },
   "dashboard": {
     "topExpenseCategories": "Top expense categories",
     "netWorth": "Net worth",

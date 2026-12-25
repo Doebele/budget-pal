@@ -354,7 +354,29 @@ export const budgetApi = {
   /** Monatsansicht im Dashboard: Rest, Kategorien, nächste Zahlungen */
   month: (year: number, month: number) =>
     api.get<MonthOverview>("/budget/month", { params: { year, month } }),
+  /** Monatsbudgets aus den echten Ausgaben (CHF) */
+  suggestion: () => api.get<BudgetSuggestion>("/budget/suggestion"),
+  applySuggestion: (amounts: Record<string, number>) =>
+    api.post("/budget/suggestion", { amounts }),
 };
+
+export interface BudgetSuggestion {
+  /** volle Monate mit Buchungen, höchstens 12 */
+  months: number;
+  months_needed: number;
+  period_start: string | null;
+  period_end: string | null;
+  categories: Array<{
+    id: string;
+    label: string;
+    fixed: boolean;
+    current: number;
+    average: number;
+    /** Median der Monate */
+    typical: number;
+    suggested: number;
+  }>;
+}
 
 export interface MonthOverview {
   year: number;

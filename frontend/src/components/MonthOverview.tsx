@@ -9,6 +9,7 @@ import { useTaxonomy } from "@/lib/categories";
 import { formatDate } from "@/lib/format";
 import { ArrowRight, NavArrowLeft, NavArrowRight } from "@/lib/icons";
 import { formatAmount, formatAmountRounded } from "@/lib/theme";
+import BudgetSuggestionSidebar from "@/components/budget/BudgetSuggestionSidebar";
 import ProgressBar from "@/components/ui/ProgressBar";
 
 type Category = MonthData["categories"][number];
@@ -32,6 +33,8 @@ export default function MonthOverview() {
     const now = new Date();
     return { year: now.getFullYear(), month: now.getMonth() + 1 };
   });
+
+  const [showSuggestion, setShowSuggestion] = useState(false);
 
   const { data, isError, isPlaceholderData } = useQuery({
     queryKey: ["budget-month", shown.year, shown.month],
@@ -134,6 +137,13 @@ export default function MonthOverview() {
             <Link to="/wizard" className="text-accent hover:underline">{t("pages:month.createBudget")}</Link>
           </p>
         )}
+        <button
+          type="button"
+          onClick={() => setShowSuggestion(true)}
+          className="mt-3 text-accent text-sm hover:underline"
+        >
+          {t("pages:suggest.open")}
+        </button>
 
         {data.has_budget && !data.has_bookings && (
           <p className="mt-3 rounded-lg bg-bg-surface2 p-box-sm text-text-secondary text-sm">
@@ -182,6 +192,7 @@ export default function MonthOverview() {
           )}
         </div>
       )}
+      {showSuggestion && <BudgetSuggestionSidebar onClose={() => setShowSuggestion(false)} />}
     </div>
   );
 }

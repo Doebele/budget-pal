@@ -25,9 +25,11 @@ interface Props {
   /** When set, initially filter to this supercategory id */
   initialScId?: string;
   onClose: () => void;
+  /** Wechselt zum Vorschlag aus den echten Ausgaben */
+  onSuggest: () => void;
 }
 
-export default function WizardBudgetSidebar({ periodLabel, months, initialScId, onClose }: Props) {
+export default function WizardBudgetSidebar({ periodLabel, months, initialScId, onClose, onSuggest }: Props) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { superCategories, resolveSuperCategory } = useTaxonomy();
@@ -138,10 +140,10 @@ export default function WizardBudgetSidebar({ periodLabel, months, initialScId, 
   return (
     <>
       {/* Backdrop */}
-      <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-40" onClick={onClose} />
+      <div className="fixed inset-0 !mt-0 bg-black/40 backdrop-blur-sm z-40" onClick={onClose} />
 
       {/* Panel */}
-      <div className="fixed right-0 top-0 bottom-0 w-full max-w-lg bg-bg-surface border-l border-border flex flex-col z-50 shadow-2xl">
+      <div className="fixed right-0 top-0 bottom-0 !mt-0 w-full max-w-lg bg-bg-surface border-l border-border flex flex-col z-50 shadow-2xl">
 
         {/* ── Sticky Header ──────────────────────────────────── */}
         <div className="shrink-0 px-5 py-4 border-b border-border bg-bg-surface2/90 backdrop-blur-sm">
@@ -159,6 +161,10 @@ export default function WizardBudgetSidebar({ periodLabel, months, initialScId, 
               <Xmark className="w-5 h-5" />
             </button>
           </div>
+
+          <button type="button" onClick={onSuggest} className="mt-2 text-accent text-sm hover:underline">
+            {t("pages:suggest.open")}
+          </button>
 
           {/* Category filter dropdown */}
           <div className="mt-3 relative">
