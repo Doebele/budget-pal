@@ -107,6 +107,8 @@
     "optRecurring": "Wiederkehrende Einträge importieren",
     "optWizard": "Wizard-Konfiguration wiederherstellen",
     "optPension": "Säulen & Assets importieren",
+    "optGoals": "Sparziele importieren",
+    "resultGoals": "Sparziele: +{{goals}}",
     "optProfile": "Profil-Felder überschreiben (Name, Währung, …)",
     "optSettings": "Einstellungen & API-Keys wiederherstellen (überschreibt Sprache, Session-Dauer und KI-Anbieter)",
     "importButton": "Backup importieren",

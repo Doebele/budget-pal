@@ -831,6 +831,7 @@ export const backupApi = {
     import_recurring_plan?: boolean;
     import_wizard_config?: boolean;
     import_pension_assets?: boolean;
+    import_goals?: boolean;
     import_settings?: boolean;
   }) => api.post("/backup/import", payload),
 };
