@@ -107,6 +107,8 @@
     "optRecurring": "Import recurring entries",
     "optWizard": "Restore wizard configuration",
     "optPension": "Import pillars & assets",
+    "optGoals": "Import savings goals",
+    "resultGoals": "Savings goals: +{{goals}}",
     "optProfile": "Overwrite profile fields (name, currency, …)",
     "optSettings": "Restore settings & API keys (overwrites language, session length and AI provider)",
     "importButton": "Import backup",

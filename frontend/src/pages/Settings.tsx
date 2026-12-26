@@ -114,6 +114,7 @@ export default function Settings() {
     import_recurring_plan: true,
     import_wizard_config: true,
     import_pension_assets: true,
+    import_goals: true,
     // Überschreibt Sprache, Session-Dauer und KI-Anbieter — darum nicht vorbelegt
     import_settings: false,
   });
@@ -1607,6 +1608,7 @@ export default function Settings() {
                 ["import_recurring_plan", "optRecurring"],
                 ["import_wizard_config", "optWizard"],
                 ["import_pension_assets", "optPension"],
+                ["import_goals", "optGoals"],
                 ["overwrite_profile", "optProfile"],
                 ["import_settings", "optSettings"],
               ] as [keyof typeof importOptions, string][]).map(([key, labelKey]) => (
@@ -1650,6 +1652,7 @@ export default function Settings() {
                   assets: importResult.assets_created ?? 0,
                 })}
               </p>
+              <p>{t("settings:backup.resultGoals", { goals: importResult.goals_created ?? 0 })}</p>
               {Boolean(importResult.settings_restored) && (
                 <p>{t("settings:backup.settingsRestored", { count: Number(importResult.api_keys_restored ?? 0) })}</p>
               )}

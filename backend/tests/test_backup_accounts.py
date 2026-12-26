@@ -54,3 +54,35 @@ async def test_deleting_an_account_archives_its_transactions(client, db_session,
     assert client.delete(f"/api/accounts/{test_account.id}").status_code == 204
     assert client.get("/api/transactions/stats").json()["transaction_count"] == 0
     assert len(client.get("/api/transactions/archived").json()) == 1
+
+
+async def test_goals_survive_a_restore(client, db_session, test_user, test_account):
+    """Export, Ziele und Konto weg, Import: Verknüpfung zeigt auf das neue Konto."""
+    from app.models.models import Goal
+    from sqlalchemy import delete
+
+    db_session.add_all([
+        Goal(user_id=test_user.id, name="Notgroschen", target_amount=20000, linked_account_id=test_account.id),
+        Goal(user_id=test_user.id, name="Velo", target_amount=3000, current_amount=500, notes="E-Bike"),
+    ])
+    await db_session.flush()
+    backup = client.get("/api/backup/export").json()
+    assert {g["name"]: g["current_amount"] for g in backup["goals"]} == {"Notgroschen": 10000, "Velo": 500}
+
+    await db_session.execute(delete(Goal))
+    old_id = test_account.id
+    test_account.is_active = False
+    await db_session.flush()
+
+    assert _import(client, backup)["goals_created"] == 2
+    goals = {g["name"]: g for g in client.get("/api/goals").json()}
+    assert goals["Notgroschen"]["linked_account_id"] not in (None, old_id)
+    assert (goals["Velo"]["current_amount"], goals["Velo"]["notes"]) == (500, "E-Bike")
+    # Zweiter Import: keine Kopien
+    assert _import(client, backup)["goals_created"] == 0
+
+
+def test_backup_without_or_with_broken_goals(client, test_user):
+    assert _import(client, _backup())["goals_created"] == 0
+    out = _import(client, {**_backup(), "goals": [{"name": "Kaputt", "goal_type": "unbekannt"}]})
+    assert out["goals_created"] == 0 and "Kaputt" in out["warnings"][0]

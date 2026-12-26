@@ -36,6 +36,8 @@ from app.models.models import (
     Account,
     Asset,
     Budget,
+    Goal,
+    GoalType,
     Label,
     PensionData,
     RecurringPlan,
@@ -46,6 +48,7 @@ from app.models.models import (
     WizardCategoryMapping,
 )
 
+from app.api.goals import account_amount
 from app.services import ai_client
 
 logger = logging.getLogger(__name__)
@@ -176,6 +179,20 @@ async def _build_backup(current_user: User, db: AsyncSession, *, include_secrets
     )).scalars().all()
     assets = [_row(a, exclude=("user_id",)) for a in asset_rows]
 
+    # ── Goals ─────────────────────────────────────────────────
+    goal_rows = (await db.execute(
+        select(Goal).where(Goal.user_id == uid)
+    )).scalars().all()
+    goals = [_row(g, exclude=("user_id",)) for g in goal_rows]
+    if any(g["linked_account_id"] for g in goals):
+        # Verknüpfte Ziele speichern ihren Stand nicht; ins Backup gehört der
+        # heutige Kontostand, falls sich die Verknüpfung nicht herstellen lässt
+        rates = await currency_service.get_rates("EUR")
+        acc_by_id = {a.id: a for a in acc_rows}
+        for g in goals:
+            if (acc := acc_by_id.get(g["linked_account_id"])) is not None:
+                g["current_amount"] = account_amount(acc, rates)
+
     # ── Einstellungen ─────────────────────────────────────────
     settings_data = {
         "ui_language": current_user.ui_language,
@@ -204,6 +221,7 @@ async def _build_backup(current_user: User, db: AsyncSession, *, include_secrets
         "wizard_mappings": wizard_mappings,
         "pension_data": pension_data,
         "assets": assets,
+        "goals": goals,
     }
 
     # Return as downloadable JSON
@@ -271,6 +289,7 @@ class BackupImportRequest(BaseModel):
     import_recurring_plan: bool = True
     import_wizard_config: bool = True
     import_pension_assets: bool = True
+    import_goals: bool = True
     # Ueberschreibt Sprache, Session-Dauer und KI-Anbieter — darum nicht vorbelegt
     import_settings: bool = False
 
@@ -286,6 +305,7 @@ class BackupImportResult(BaseModel):
     wizard_config_restored: bool = False
     pension_created: int = 0
     assets_created: int = 0
+    goals_created: int = 0
     settings_restored: bool = False
     api_keys_restored: int = 0
     warnings: List[str] = []
@@ -646,6 +666,49 @@ async def import_backup(
                 metadata_json=a_data.get("metadata_json"),
             ))
             result.assets_created += 1
+
+    # ── Goals (bestehende gleichen Namens bleiben unverändert) ──
+    if payload.import_goals:
+        existing_goals = (await db.execute(
+            select(Goal).where(Goal.user_id == uid)
+        )).scalars().all()
+        goal_names = {g.name for g in existing_goals}
+        # Ein Konto gehört zu höchstens einem Ziel (api/goals.py)
+        linked = {g.linked_account_id for g in existing_goals if g.linked_account_id}
+        active_ids = {a.id for a in acc_by_name.values() if a.is_active}
+
+        for g_data in backup.get("goals", []):
+            gname = (g_data.get("name") or "")[:Goal.name.type.length]
+            if not gname or gname in goal_names:
+                continue
+            try:
+                goal_type = GoalType(g_data.get("goal_type", "savings"))
+                target = float(g_data["target_amount"])
+                current = float(g_data.get("current_amount") or 0.0)
+                contribution = float(g_data.get("monthly_contribution") or 0.0)
+            except (KeyError, TypeError, ValueError):
+                result.warnings.append(f"Sparziel «{gname}» ist unvollständig und wurde übersprungen.")
+                continue
+            acc_id = acc_id_map.get(g_data.get("linked_account_id"))
+            if acc_id not in active_ids or acc_id in linked or goal_type == GoalType.debt_payoff:
+                acc_id = None
+            deadline = _parse_dt(g_data.get("deadline"))
+            db.add(Goal(
+                user_id=uid,
+                name=gname,
+                goal_type=goal_type,
+                target_amount=target,
+                current_amount=current,
+                monthly_contribution=contribution,
+                deadline=deadline.date() if deadline else None,
+                linked_account_id=acc_id,
+                notes=g_data.get("notes"),
+                is_achieved=bool(g_data.get("is_achieved", False)),
+            ))
+            goal_names.add(gname)
+            if acc_id:
+                linked.add(acc_id)
+            result.goals_created += 1
 
     # Paar-Verbindungen kommen nicht mit (andere IDs): neu verbinden
     await match_transfers(db, uid, await currency_service.get_rates("EUR"))
